@@ -8,6 +8,18 @@ from agx.errors import AgxError
 
 
 class GitHubAuthTests(unittest.TestCase):
+    def test_builtin_client_id_is_used_without_user_configuration(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(github_auth.resolve_client_id(), github_auth.DEFAULT_CLIENT_ID)
+
+    def test_explicit_client_id_overrides_environment(self):
+        with patch.dict("os.environ", {"AGX_GITHUB_CLIENT_ID": "environment-id"}):
+            self.assertEqual(github_auth.resolve_client_id("custom-id"), "custom-id")
+
+    def test_environment_client_id_overrides_builtin_default(self):
+        with patch.dict("os.environ", {"AGX_GITHUB_CLIENT_ID": "environment-id"}):
+            self.assertEqual(github_auth.resolve_client_id(), "environment-id")
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
