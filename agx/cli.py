@@ -204,12 +204,12 @@ def do_menu(_args: argparse.Namespace) -> int:
             "6": ["config", "show"],
             "7": ["--help"],
         }
-        print("\\n  QUICK MENU  (0 to exit)")
+        print("\n  QUICK MENU  (0 to exit)")
         for key, label in (("1", "System diagnostics"), ("2", "AI agents"), ("3", "Browse skills/plugins"),
                            ("4", "Projects"), ("5", "Local notes"), ("6", "Configuration"), ("7", "Help")):
             print(f"  [{key}] {label}")
         try:
-            choice = input("\\n  Select: ").strip()
+            choice = input("\n  Select: ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
             return 130
