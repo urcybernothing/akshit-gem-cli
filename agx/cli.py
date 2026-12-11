@@ -16,7 +16,7 @@ from . import __version__
 from .agents import configure as configure_agent, discover, interactive, run_prompt, set_default
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
-from . import plugins, mcp, github_auth
+from . import plugins, mcp, github_auth, checks
 from .context import build as build_context
 from .sessions import get as get_session, list_sessions, record as record_session
 from .projects import add as add_project, all_projects, remove as remove_project, scan as scan_project, use as use_project
@@ -163,6 +163,34 @@ def do_run(args: argparse.Namespace) -> int:
     session_id = record_session(args.agent, str(workspace), args.prompt, context_sources, result)
     info(f"Local session saved: {session_id} (history stores the prompt; avoid including secrets).")
     return result
+
+
+def do_check(args: argparse.Namespace) -> int:
+    workspace = _workspace(args.project)
+    result = checks.run_checks(workspace, dry_run=args.dry_run)
+    print(f"\\n  PROJECT CHECK: {workspace}")
+    if not result["results"]:
+        info("No supported test configuration found. Add tests or a conventional test script, then run agx check.")
+        return 0
+    failed = False
+    for item in result["results"]:
+        command = " ".join(item["command"])
+        status = item["status"]
+        if status == "passed":
+            ok(f"{item['name']}: passed")
+        elif status == "planned":
+            info(f"{item['name']}: would run: {command}")
+        elif status == "missing":
+            warn(f"{item['name']}: required command not installed ({item['command'][0]})")
+            failed = True
+        else:
+            warn(f"{item['name']}: {status} — {command}")
+            if item.get("error"):
+                info(item["error"])
+            failed = True
+    if args.dry_run:
+        info("Dry run only; no test commands were executed.")
+    return 1 if failed else 0
 
 
 def do_mcp(args: argparse.Namespace) -> int:
@@ -425,6 +453,11 @@ def build_parser() -> argparse.ArgumentParser:
     item = plugin_actions.add_parser("remove", help="Remove an installed skill pack")
     item.add_argument("name")
     item.set_defaults(func=do_plugin)
+
+    check = sub.add_parser("check", help="Auto-detect and run existing project tests")
+    check.add_argument("--project", help="Named workspace from agx project add")
+    check.add_argument("--dry-run", action="store_true", help="Show detected test commands without running them")
+    check.set_defaults(func=do_check)
 
     run = sub.add_parser("run")
     run.add_argument("--agent")
