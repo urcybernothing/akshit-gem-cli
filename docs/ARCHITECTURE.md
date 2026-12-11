@@ -1,12 +1,12 @@
-# Architecture
+# ROOTXAKSHIT Architecture
 
 ## Product direction
 
-AKSHIT GEM CLI is a standalone terminal product inspired by publicly documented developer-workstation capabilities. It is not a source-code port of AntiGem and does not reuse its proprietary assets.
+ROOTXAKSHIT (command: `agx`) is an independent Android-first developer CLI inspired by publicly documented developer-workstation capabilities. It is not a source-code port of AntiGem and does not reuse its proprietary assets.
 
 | Capability | CLI direction |
 |---|---|
-| Coding agents | Provider command adapters |
+| Coding agents | Configurable provider command adapters |
 | Chat / approvals | Terminal prompts and explicit confirmations |
 | Project workspaces | Named local project registry |
 | Git client | Git passthrough in a selected workspace |
@@ -26,4 +26,4 @@ AKSHIT GEM CLI is a standalone terminal product inspired by publicly documented 
 6. MCP / skills / plugin registry
 7. Optional SSH remote execution
 
-The first release intentionally uses Python's standard library and delegates agent authentication to the official provider CLIs.
+The current release intentionally uses Python's standard library and delegates agent authentication to official provider CLIs.
