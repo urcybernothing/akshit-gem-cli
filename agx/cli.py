@@ -359,6 +359,7 @@ def do_menu(_args: argparse.Namespace) -> int:
     print(color("95;1", "  ROOTXAKSHIT COMMAND CENTER"))
     entries = [
         ("agx doctor", "System + agent diagnostics"),
+        ("agx check", "Run detected project tests"),
         ("agx agent list", "View configured AI agents"),
         ("agx plugin search", "Browse skills and plugins"),
         ("agx project list", "List saved workspaces"),
@@ -373,12 +374,13 @@ def do_menu(_args: argparse.Namespace) -> int:
         print("  Run 'agx menu' in an interactive terminal to select an action.")
         return 0
     choices = {
-        "1": ["doctor"], "2": ["agent", "list"], "3": ["plugin", "search"],
-        "4": ["project", "list"], "5": ["notes", "list"], "6": ["config", "show"],
-        "7": ["--help"],
+        "1": ["doctor"], "2": ["check"], "3": ["agent", "list"], "4": ["plugin", "search"],
+        "5": ["project", "list"], "6": ["notes", "list"], "7": ["config", "show"],
+        "8": ["--help"],
     }
-    for key, label in (("1", "System diagnostics"), ("2", "AI agents"), ("3", "Browse skills/plugins"),
-                       ("4", "Projects"), ("5", "Local notes"), ("6", "Configuration"), ("7", "Help")):
+    for key, label in (("1", "System diagnostics"), ("2", "Run project tests"), ("3", "AI agents"),
+                       ("4", "Browse skills/plugins"), ("5", "Projects"), ("6", "Local notes"),
+                       ("7", "Configuration"), ("8", "Help")):
         print(f"  [{key}] {label}")
     try:
         choice = input("\n  Select: ").strip()
