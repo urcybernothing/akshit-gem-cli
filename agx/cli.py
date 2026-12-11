@@ -194,6 +194,36 @@ def do_menu(_args: argparse.Namespace) -> int:
     print(color("90", "  ─────────────────────────────────────────────"))
     print("  Quick start: agx project add myapp ~/projects/myapp")
     print("  Plugin guide: https://github.com/urcybernothing/akshit-gem-cli/blob/main/docs/PLUGINS.md")
+    if sys.stdin.isatty():
+        choices = {
+            "1": ["doctor"],
+            "2": ["agents"],
+            "3": ["plugin", "search"],
+            "4": ["project", "list"],
+            "5": ["notes", "list"],
+            "6": ["config", "show"],
+            "7": ["--help"],
+        }
+        print("\\n  QUICK MENU  (0 to exit)")
+        for key, label in (("1", "System diagnostics"), ("2", "AI agents"), ("3", "Browse skills/plugins"),
+                           ("4", "Projects"), ("5", "Local notes"), ("6", "Configuration"), ("7", "Help")):
+            print(f"  [{key}] {label}")
+        try:
+            choice = input("\\n  Select: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 130
+        if choice == "0":
+            return 0
+        if choice not in choices:
+            warn("Invalid menu choice.")
+            return 2
+        previous = sys.argv
+        try:
+            sys.argv = ["agx", *choices[choice]]
+            return main()
+        finally:
+            sys.argv = previous
     return 0
 
 
