@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "akshit-gem-cli"
-version = "0.3.0a1"
+version = "0.3.0a2"
 description = "ROOTXAKSHIT: Android-first AI coding agent manager and developer CLI for Termux"
 readme = "README.md"
 requires-python = ">=3.10"
