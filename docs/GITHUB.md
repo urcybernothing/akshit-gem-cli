@@ -13,16 +13,11 @@ A maintainer must create a **GitHub App** for ROOTXAKSHIT and:
 
 GitHub App device flow uses the Client ID and the `offline_access` scope. GitHub returns a short-lived user access token and a refresh token. ROOTXAKSHIT refreshes an expiring access token when needed.
 
-## Configure the Client ID
+## Client ID for users
 
-Set the public Client ID in Termux. Replace the placeholder with the Client ID from the ROOTXAKSHIT GitHub App:
+The official ROOTXAKSHIT GitHub App Client ID is built into the CLI. Users do not need to create a GitHub App, copy a Client ID, or configure an environment variable. Start directly with `agx github login`.
 
-~~~bash
-echo 'export AGX_GITHUB_CLIENT_ID="YOUR_GITHUB_APP_CLIENT_ID"' >> ~/.bashrc
-source ~/.bashrc
-~~~
-
-For zsh, put the export in `~/.zshrc` instead.
+Maintainers and testers can override the built-in value with `AGX_GITHUB_CLIENT_ID` or `agx github login --client-id CLIENT_ID`. The explicit command-line value takes priority over the environment variable, which takes priority over the built-in default. Client IDs are public; never embed a Client Secret in the CLI or ask users to provide one.
 
 ## Browser/device login
 
@@ -60,5 +55,5 @@ Credentials are stored in `~/.akshit-gem/github-auth.json` with owner-only file 
 
 - This milestone implements login, identity verification, local credential storage, refresh-token rotation, status and logout.
 - It does not yet list repositories, create issues or pull requests, or automatically configure third-party provider CLIs / MCP servers.
-- GitHub App registration and Device Flow enablement are maintainer prerequisites. Until ROOTXAKSHIT publishes its official Client ID, users must supply their own app's Client ID via `AGX_GITHUB_CLIENT_ID`.
+- GitHub App registration and Device Flow enablement are maintainer prerequisites and have already been completed for the built-in ROOTXAKSHIT app. Users can log in without registering their own app.
 - PAT support is a fallback; ROOTXAKSHIT never receives a password.
