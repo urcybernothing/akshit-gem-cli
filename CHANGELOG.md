@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0-alpha.1
+
+- Added `agx agent configure` to register custom agent executable templates without shell evaluation.
+- Added `agx agent default` and made `agx shell` use the configured default agent.
+- Added read-only, bounded `agx project scan` inventory that skips dependency/build folders and does not read source contents.
+- Added `agx plugin import NAME FILE.md` for local UTF-8 Markdown skill packs (128 KiB cap, no code execution).
+- Expanded tests for agent configuration, project scanning and safe Markdown imports.
+- Preserved the existing local configuration and kept API credentials out of the project.
+
 ## 0.3.0-alpha
 
 - Added a local skills-pack catalog and plugin commands: search, install, list, show and remove.
