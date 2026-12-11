@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-alpha.3
+
+- Added a local MCP stdio server registry with add/list/show/remove/doctor commands.
+- Added Claude Code and Gemini CLI project-config export with merge-preserving behavior.
+- Store only environment variable names and export references; no secret values are saved.
+- Gemini MCP entries default to untrusted (trust=false).
+- Added tests for registry validation, permissions, config merging and failure safety.
+
 ## 0.3.0-alpha.2
 
 - Added bounded project instruction discovery from AGX.md, AGENTS.md, CLAUDE.md and GEMINI.md.
