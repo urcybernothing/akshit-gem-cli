@@ -1,4 +1,4 @@
-# Security Policy
+# ROOTXAKSHIT Security Policy
 
 ## Reporting a vulnerability
 
@@ -8,4 +8,4 @@ Include affected version, Android / Termux details, reproduction steps, impact, 
 
 ## Security model
 
-AKSHIT GEM CLI launches other programs under the current user's permissions. It is not a sandbox and cannot guarantee that an agent will restrict itself to the selected project. Treat agent prompts, MCP servers, plugins, and downloaded skills as untrusted input. Review commands and diffs; back up important files; avoid root; and keep secrets out of project directories and Git.
+ROOTXAKSHIT launches other programs under the current user's permissions. It is not a sandbox and cannot guarantee that an agent will restrict itself to the selected project. Treat agent prompts, MCP servers, plugins, and downloaded skills as untrusted input. Review commands and diffs; back up important files; avoid root; and keep secrets out of project directories and Git.
