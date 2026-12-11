@@ -18,6 +18,14 @@ DEVICE_CODE_URL = "https://github.com/login/device/code"
 TOKEN_URL = "https://github.com/login/oauth/access_token"
 API_USER_URL = "https://api.github.com/user"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+# Public OAuth Client ID for the official ROOTXAKSHIT GitHub App.
+# Client IDs are not secrets; never add a Client Secret to this CLI.
+DEFAULT_CLIENT_ID = "Iv23lidzAiZvqIh9UnX6"
+
+
+def resolve_client_id(override: str | None = None) -> str:
+    """Resolve the OAuth client ID: explicit override, environment, then app default."""
+    return (override or os.environ.get("AGX_GITHUB_CLIENT_ID") or DEFAULT_CLIENT_ID).strip()
 
 
 def _request_json(url: str, data: dict[str, str] | None = None,
