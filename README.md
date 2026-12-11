@@ -12,7 +12,7 @@ It is an independent open-source project—not affiliated with AntiGem, Google, 
 
 ## Project status
 
-Current development build: **v0.3.0-alpha.5**. It adds project context, local run history, MCP configuration export and GitHub account authentication using the official Device Flow or a hidden-prompt PAT fallback. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
+Current development build: **v0.3.0-alpha.6**. It adds project context, local run history, MCP configuration export and GitHub account authentication using the official Device Flow or a hidden-prompt PAT fallback. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
 
 ## Features
 
@@ -21,6 +21,7 @@ Current development build: **v0.3.0-alpha.5**. It adds project context, local ru
 - Choose a default agent and launch interactive or one-shot sessions.
 - Save, switch and inspect named project workspaces.
 - Read-only project inventory with dependency/build folders excluded.
+- Auto-detect and run existing Python, Node.js, Go and Rust test suites without installing packages.
 - Run Git commands in a selected workspace.
 - Keep local notes on-device.
 - Install built-in skills or import your own Markdown instruction packs.
@@ -107,6 +108,7 @@ Packs are inert Markdown instruction files. Local imports are limited to UTF-8 M
 | `agx agent default NAME` | Choose default agent |
 | `agx project add/list/use/remove` | Manage workspaces |
 | `agx project scan NAME` | Read-only file inventory |
+| `agx check [--project NAME] [--dry-run]` | Detect and run existing project tests (Python, Node.js, Go, Rust) |
 | `agx plugin search/install/list/show/remove` | Manage built-in skills |
 | `agx plugin import NAME FILE.md` | Import local Markdown instructions |
 | `agx shell` | Launch default interactive agent |
@@ -149,6 +151,7 @@ See [Termux guide](docs/ANDROID-TERMUX.md), [GitHub account guide](docs/GITHUB.m
 - [x] Built-in skills and safe local Markdown imports
 - [x] Project instruction discovery and explicit skill injection
 - [x] Local agent run history
+- [x] Safe auto-detection and execution of existing project test suites
 - [ ] Full-screen TUI and shell completion
 - [ ] Remote plugin registry with signatures and trust controls
 - [x] Local MCP stdio registry and Claude/Gemini project-config export
