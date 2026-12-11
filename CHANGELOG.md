@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0-alpha.4
+
+- Added GitHub account login using GitHub App OAuth 2.0 Device Authorization Flow for Termux and headless environments.
+- Added hidden-prompt Personal Access Token fallback, account status and logout commands.
+- Store credentials locally with owner-only permissions; refresh expiring GitHub App user tokens and rotate refresh tokens.
+- Never print credentials or accept PATs as command-line arguments.
+- Added mocked tests for device authorization, polling, PAT validation, refresh, permissions and logout.
+- Requires a maintainer-registered GitHub App with Device Flow enabled and a public Client ID; no Client Secret is embedded.
+
 ## 0.3.0-alpha.3
 
 - Added a local MCP stdio server registry with add/list/show/remove/doctor commands.
