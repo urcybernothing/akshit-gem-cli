@@ -64,6 +64,21 @@ class GitHubAuthTests(unittest.TestCase):
         self.assertEqual(github_auth.get_access_token(), "new")
         self.assertEqual(github_auth._read()["refresh_token"], "rotated")
 
+    @patch("agx.github_auth._request_json")
+    def test_status_does_not_overwrite_rotated_refresh_token(self, request):
+        github_auth._write({"access_token": "old", "refresh_token": "refresh-old",
+                            "client_id": "client", "expires_at": 1,
+                            "auth_method": "device"})
+        request.side_effect = [
+            {"access_token": "new", "refresh_token": "refresh-new", "expires_in": 3600},
+            {"login": "octocat"},
+        ]
+        result = github_auth.status()
+        self.assertEqual(result["login"], "octocat")
+        saved = github_auth._read()
+        self.assertEqual(saved["access_token"], "new")
+        self.assertEqual(saved["refresh_token"], "refresh-new")
+
     def test_logout_removes_credentials(self):
         github_auth._write({"access_token": "secret"})
         self.assertTrue(github_auth.logout())
