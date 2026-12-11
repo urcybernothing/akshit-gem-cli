@@ -16,7 +16,7 @@ class AgentTemplateTests(unittest.TestCase):
         self.assertFalse(agents._valid_template(["claude", None]))
 
     def test_null_byte_is_invalid(self):
-        self.assertFalse(agents._valid_template(["bad\\x00command"]))
+        self.assertFalse(agents._valid_template(["bad\x00command"]))
 
     def test_discover_distinguishes_missing_executable(self):
         with patch.object(agents, "_templates", return_value={"demo": ["missing-agent"]}):
