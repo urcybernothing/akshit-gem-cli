@@ -212,9 +212,7 @@ def do_github(args: argparse.Namespace) -> int:
                 return 130
             result = github_auth.login_with_pat(token)
         else:
-            client_id = args.client_id or os.environ.get("AGX_GITHUB_CLIENT_ID")
-            if not client_id:
-                raise AgxError("Set AGX_GITHUB_CLIENT_ID to your GitHub App Client ID, or pass --client-id. See docs/GITHUB.md.")
+            client_id = github_auth.resolve_client_id(args.client_id)
             device = github_auth.request_device_code(client_id)
             print("\n  GITHUB DEVICE LOGIN")
             print(f"  Open : {device['verification_uri']}")

@@ -12,7 +12,7 @@ It is an independent open-source project—not affiliated with AntiGem, Google, 
 
 ## Project status
 
-Current development build: **v0.3.0-alpha.4**. It adds project context, local run history, MCP configuration export and GitHub account authentication using the official Device Flow or a hidden-prompt PAT fallback. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
+Current development build: **v0.3.0-alpha.5**. It adds project context, local run history, MCP configuration export and GitHub account authentication using the official Device Flow or a hidden-prompt PAT fallback. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
 
 ## Features
 
@@ -60,9 +60,7 @@ agx sessions list
 agx mcp add github --env GITHUB_PERSONAL_ACCESS_TOKEN npx -y @modelcontextprotocol/server-github
 agx mcp doctor
 agx mcp export --format gemini --project demo
-# Set the public Client ID for the ROOTXAKSHIT GitHub App (see docs/GITHUB.md)
-export AGX_GITHUB_CLIENT_ID=YOUR_GITHUB_APP_CLIENT_ID
-agx github login
+agx github login  # Uses the built-in ROOTXAKSHIT GitHub App; no setup needed
 agx github status
 agx git --project demo status
 agx notes add "Review API error handling"
