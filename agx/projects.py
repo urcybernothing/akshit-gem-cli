@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
+from typing import Any
 
 from .config import PROJECTS, load, save
 from .errors import ProjectError
@@ -37,6 +39,27 @@ def use(name: str) -> Path:
     if not path.is_dir():
         raise ProjectError(f"Saved project path no longer exists: {path}")
     return path.resolve()
+
+
+def scan(name: str, max_files: int = 120) -> dict[str, Any]:
+    """Return a bounded, read-only project inventory; never reads file contents."""
+    root = use(name)
+    ignored = {".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build"}
+    files: list[str] = []
+    directories = 0
+    total_files = 0
+    for current, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = sorted(d for d in dirnames if d not in ignored and not (Path(current) / d).is_symlink())
+        directories += len(dirnames)
+        for filename in sorted(filenames):
+            full = Path(current) / filename
+            if full.is_symlink():
+                continue
+            total_files += 1
+            if len(files) < max_files:
+                files.append(full.relative_to(root).as_posix())
+    return {"path": root, "directories": directories, "files": total_files,
+            "shown": files, "truncated": total_files > len(files)}
 
 
 def remove(name: str) -> None:
