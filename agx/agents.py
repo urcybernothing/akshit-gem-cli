@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from typing import Any
 
-from .config import CONFIG, DEFAULT, load
+from .config import CONFIG, DEFAULT, load, save
 from .errors import AgentError
 from .ui import info, ok, warn
 
 ALIASES = {"agy": "antigravity", "antigravity": "antigravity", "dsh": "deepseek", "deepseek": "deepseek"}
+_NAME = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 
 
 def config() -> dict[str, Any]:
@@ -40,7 +42,6 @@ def discover() -> list[tuple[str, str | None]]:
     if not templates:
         info(f"No agents configured. Edit {CONFIG} to add command templates.")
         return results
-
     for name, template in templates.items():
         if not _valid_template(template):
             warn(f"{name:<14} INVALID CONFIG  → check agents.{name} in {CONFIG}")
@@ -54,6 +55,38 @@ def discover() -> list[tuple[str, str | None]]:
             warn(f"{name:<14} NOT INSTALLED   → command '{executable}' not found on PATH")
         results.append((name, resolved))
     return results
+
+
+def configure(name: str, executable: str, arguments: list[str] | None = None) -> None:
+    key = name.strip().lower()
+    if not _NAME.fullmatch(key):
+        raise AgentError("Agent name must start with a letter and contain only letters, numbers, _ or - (max 32).")
+    if not executable.strip() or any(ch.isspace() for ch in executable) or "\x00" in executable:
+        raise AgentError("Executable must be one command name or an absolute path (no spaces).")
+    args = list(arguments or [])
+    if any(not isinstance(arg, str) or not arg.strip() or "\x00" in arg for arg in args):
+        raise AgentError("Agent arguments must be non-empty text values.")
+    if "{prompt}" not in args:
+        args.append("{prompt}")
+    interactive_args = [executable]
+    data = config()
+    commands = data.setdefault("agents", {})
+    interactive_commands = data.setdefault("interactive_agents", {})
+    if not isinstance(commands, dict) or not isinstance(interactive_commands, dict):
+        raise AgentError("Agent configuration sections must be JSON objects.")
+    commands[key] = [executable, *args]
+    interactive_commands[key] = interactive_args
+    save(CONFIG, data)
+
+
+def set_default(name: str) -> None:
+    key = ALIASES.get(name.lower(), name.lower())
+    data = config()
+    commands = data.get("agents", {})
+    if not isinstance(commands, dict) or key not in commands or not _valid_template(commands[key]):
+        raise AgentError(f"Agent '{key}' has no valid command. Configure it first with: agx agent configure {key} COMMAND")
+    data["default_agent"] = key
+    save(CONFIG, data)
 
 
 def _command(name: str, section: str, prompt: str | None = None) -> list[str]:
