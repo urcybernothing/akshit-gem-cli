@@ -2,36 +2,33 @@
 
 **ROOTXAKSHIT | Your Android. Your Terminal. Your AI Workflow.**
 
-ROOTXAKSHIT (command: `agx`) is an Android-first, Termux-compatible developer command-line toolkit for managing coding-agent CLIs, project workspaces, Git commands, local notes, and developer diagnostics from one terminal.
+ROOTXAKSHIT (command: `agx`) is an Android-first, Termux-compatible developer workstation CLI for managing coding-agent CLIs, project workspaces, Git commands, local notes and reusable AI skills packs.
 
-If you are searching for an **AI coding CLI for Android**, **AI agent manager for Termux**, **Android developer terminal**, or a lightweight **multi-agent coding assistant launcher**, ROOTXAKSHIT is an independent open-source starting point.
-
-> Independent community project. Not affiliated with or endorsed by AntiGem, Google, Anthropic, OpenAI, or any AI provider. Third-party agent tools are installed and authenticated separately by the user.
+It is an independent open-source project—not affiliated with AntiGem, Google, Anthropic, OpenAI, DeepSeek or any AI provider. Third-party agent applications and accounts are configured separately by the user.
 
 [![CI](https://github.com/urcybernothing/akshit-gem-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/urcybernothing/akshit-gem-cli/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Termux-green.svg)](docs/ANDROID-TERMUX.md)
 
 ## Project status
 
-Public development project. Current release: **v0.2.0**. The core CLI, diagnostics, configurable command templates, project registry, Git passthrough, and local notes are implemented. MCP orchestration, plugin management, persistent agent sessions, streaming provider adapters, and remote VPS management are not implemented yet.
+Current release: **v0.3.0-alpha**. Includes the CLI foundation, agent command discovery, project registry, Git passthrough, local notes and a safe built-in skills-pack manager. Full-screen TUI, remote plugin registries, executable third-party plugins, MCP server management, streaming adapters and remote VPS control are not implemented yet.
 
 ## Features
 
-- Android and Termux-first workflow; no root permission required.
-- Detect configured AI coding-agent commands and report missing executables clearly.
-- Launch interactive agent CLIs or run a one-shot prompt.
-- Save named project workspaces and switch between them.
-- Run Git commands inside a selected workspace.
-- Keep simple notes locally on the device.
-- Inspect and edit JSON configuration.
+- Designed for Android + Termux; no root required.
+- Detect configured AI agent commands and explain missing executables.
+- Launch installed interactive agent CLIs or run one-shot prompts.
+- Save and switch named project workspaces.
+- Run Git commands in a selected workspace.
+- Keep local notes on-device.
+- Browse, install, inspect and remove built-in AI skills packs.
+- No mandatory third-party Python dependencies.
 - Confirmation before one-shot agent execution.
-- Python standard-library-first runtime with no mandatory third-party dependencies.
 
-## Install ROOTXAKSHIT on Android / Termux
+## Install on Android / Termux
 
-Install Termux from its official source, open it, and run:
+Install Termux from its official source, open it, then run:
 
 ```bash
 pkg update -y
@@ -43,11 +40,7 @@ agx setup
 agx doctor
 ```
 
-Start the command center:
-
-```bash
-agx
-```
+Start the command center with `agx`.
 
 ## Quick start
 
@@ -57,6 +50,10 @@ agx agents
 mkdir -p ~/projects/demo
 agx project add demo ~/projects/demo
 agx project list
+agx plugin search
+agx plugin install termux-android
+agx plugin list
+agx plugin show termux-android
 agx shell --agent opencode --project demo
 agx run --agent opencode --project demo "Review this code and suggest tests"
 agx git --project demo status
@@ -64,59 +61,62 @@ agx notes add "Review API error handling"
 agx notes list
 ```
 
-## AI agent setup
+## Skills / plugins
 
-ROOTXAKSHIT does not bundle external agent applications. Install your preferred agent using its official documentation and confirm that its executable is available in Termux PATH. Then run:
+ROOTXAKSHIT includes a small catalog of reusable instruction packs:
+
+| Pack | Purpose |
+|---|---|
+| `python-pro` | Python debugging, testing and packaging |
+| `web-builder` | Responsive full-stack web development |
+| `termux-android` | Android, Termux and ARM compatibility |
+| `git-review` | Diff review and safe Git workflows |
+| `security-audit` | Application security review |
+| `api-designer` | REST API design and contracts |
 
 ```bash
-agx doctor
-agx config edit
+agx plugin search
+agx plugin install python-pro
+agx plugin list
+agx plugin show python-pro
+agx plugin remove python-pro
 ```
 
-Default command templates are stored in `~/.akshit-gem/config.json`. They can be customized to match the CLI version installed on your device. Example:
+Packs are stored in `~/.akshit-gem/plugins/`. They contain a manifest and a `SKILL.md` text file. They do not execute code, install packages, run hooks or access API keys. See [plugin guide](docs/PLUGINS.md).
 
-```json
-{
-  "default_agent": "opencode",
-  "confirm_agent_runs": true,
-  "agents": {
-    "opencode": ["opencode", "run", "{prompt}"],
-    "claude": ["claude", "-p", "{prompt}"],
-    "codex": ["codex", "exec", "{prompt}"]
-  },
-  "interactive_agents": {
-    "opencode": ["opencode"],
-    "claude": ["claude"],
-    "codex": ["codex"]
-  }
-}
-```
+## AI agent setup
 
-The `{prompt}` placeholder is passed as a single process argument; it is not evaluated by a shell. Never store API keys or tokens in a public repository.
+ROOTXAKSHIT does not bundle agent applications. Install your preferred agent from its official documentation, authenticate with that provider, and ensure its executable is available on Termux PATH. Then run `agx doctor`.
+
+Default command templates live in `~/.akshit-gem/config.json` and can be edited with `agx config edit`. API keys belong in the provider's supported authentication flow or environment—not in this public repository or skill packs.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `agx` | ROOTXAKSHIT command center |
-| `agx setup` | Initialize local configuration |
-| `agx doctor` | Check system tools and agent commands |
-| `agx agents` | List configured agent availability |
+| `agx` | Command center |
+| `agx setup` / `agx doctor` | Initialize / diagnose |
+| `agx agents` | Check agent executables |
+| `agx plugin search` | Browse skills catalog |
+| `agx plugin install NAME` | Install a built-in skill pack |
+| `agx plugin list` | List installed packs |
+| `agx plugin show NAME` | Display skill instructions |
+| `agx plugin remove NAME` | Remove a pack |
 | `agx project add NAME PATH` | Register a workspace |
-| `agx project list` | List workspaces |
-| `agx project use NAME` | Print workspace path |
-| `agx project remove NAME` | Remove a workspace shortcut |
+| `agx project list/use/remove` | Manage workspaces |
 | `agx shell --agent NAME` | Launch an interactive agent |
 | `agx run --agent NAME "PROMPT"` | Run a confirmed one-shot task |
-| `agx git status` | Run Git in the current workspace |
-| `agx notes add "TEXT"` | Save a local note |
-| `agx config show` | Display local settings |
+| `agx git status` | Run Git in current workspace |
+| `agx notes add/list/clear` | Manage local notes |
+| `agx config show/edit/path` | Manage local configuration |
 
-## Data and privacy
+## Privacy and security
 
-Local application data is stored in `~/.akshit-gem/` (or the directory selected with `AGX_HOME`). ROOTXAKSHIT does not send project files to a ROOTXAKSHIT server. When you launch a third-party agent, that agent may process prompts and files according to its own service, account, and privacy terms.
+Local app data is stored in `~/.akshit-gem/` (or `AGX_HOME`). ROOTXAKSHIT does not send project files to a ROOTXAKSHIT server. When launched, third-party agents may process prompts and files under their own service terms.
 
-**Important:** this CLI is not a security sandbox. A launched coding agent can generally access files and commands available to the current Termux user. Use a dedicated workspace, review changes, keep backups, and avoid granting unnecessary Android shared-storage access. ROOTXAKSHIT does not automatically use root or sudo.
+This CLI is not a sandbox. An agent can generally access files and commands available to the current Termux user. Use dedicated workspaces, review changes, keep backups and avoid unnecessary shared-storage permissions. ROOTXAKSHIT does not automatically use root or sudo.
+
+Never commit provider API keys, tokens, passwords or private project data.
 
 ## Development
 
@@ -126,24 +126,20 @@ python -m unittest discover -s tests -v
 agx --help
 ```
 
-Read [Android / Termux setup](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md), [GitHub discovery and SEO metadata](docs/SEO-GITHUB.md), [contributing](CONTRIBUTING.md), and [security policy](SECURITY.md).
+See [Termux guide](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md), [plugin guide](docs/PLUGINS.md), [contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
 ## Roadmap
 
 - [x] Termux-first CLI foundation
-- [x] Agent command discovery and configurable launch templates
-- [x] Project registry, Git passthrough, and local notes
-- [x] Confirmation before one-shot agent runs
-- [x] Clearer agent availability diagnostics and ROOTXAKSHIT branding
+- [x] Agent discovery and configurable launch templates
+- [x] Project registry, Git passthrough and local notes
+- [x] Safe local instruction-pack plugin manager
 - [ ] Interactive full-screen TUI and shell completion
-- [ ] Structured streaming adapters and session history
+- [ ] Remote plugin registry with signatures and trust controls
+- [ ] MCP server registry and permission-scoped integrations
+- [ ] Persistent agent sessions and streaming adapters
 - [ ] Workspace-scoped memory and diff review
-- [ ] MCP server registry and plugin / skills manager
 - [ ] Optional remote VPS mode over SSH
-
-## Search keywords
-
-ROOTXAKSHIT, Android AI CLI, Termux AI coding assistant, Android developer tools, AI agent manager, multi-agent CLI, Python terminal toolkit, coding agent launcher, Android command line developer environment.
 
 ## License
 
