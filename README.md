@@ -56,7 +56,7 @@ agx doctor
 agx shell --project demo
 agx run --project demo --skill python-pro "Review this code and suggest tests"
 agx sessions list
-agx mcp add github npx -y @modelcontextprotocol/server-github --env GITHUB_PERSONAL_ACCESS_TOKEN
+agx mcp add github --env GITHUB_PERSONAL_ACCESS_TOKEN npx -y @modelcontextprotocol/server-github
 agx mcp doctor
 agx mcp export --format gemini --project demo
 agx git --project demo status
