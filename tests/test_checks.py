@@ -34,8 +34,9 @@ class ProjectCheckTests(unittest.TestCase):
             found = checks.discover_checks(root)
             self.assertEqual({item["name"] for item in found}, {"Go tests", "Rust tests"})
 
+    @patch("agx.checks.shutil.which", return_value="/usr/bin/go")
     @patch("agx.checks.subprocess.run")
-    def test_dry_run_never_executes_commands(self, run):
+    def test_dry_run_never_executes_commands(self, run, _which):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "go.mod").write_text("module example")
@@ -43,8 +44,9 @@ class ProjectCheckTests(unittest.TestCase):
             run.assert_not_called()
             self.assertEqual(result["results"][0]["status"], "planned")
 
+    @patch("agx.checks.shutil.which", return_value="/usr/bin/go")
     @patch("agx.checks.subprocess.run")
-    def test_returns_failure_when_test_command_fails(self, run):
+    def test_returns_failure_when_test_command_fails(self, run, _which):
         class Proc:
             returncode = 2
         run.return_value = Proc()
