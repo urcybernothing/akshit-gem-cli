@@ -222,11 +222,11 @@ def main() -> int:
     if len(sys.argv) == 1:
         return do_menu(argparse.Namespace())
     args = parser.parse_args()
-    if args.command == "run" and not args.agent:
-        args.agent = load(CONFIG, DEFAULT).get("default_agent", "opencode")
     if args.command == "notes" and args.action == "add" and not (args.text or "").strip():
         parser.error("notes add requires non-empty TEXT")
     try:
+        if args.command == "run" and not args.agent:
+            args.agent = load(CONFIG, DEFAULT).get("default_agent", "opencode")
         return args.func(args)
     except AgxError as exc:
         fail(str(exc))
