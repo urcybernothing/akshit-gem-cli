@@ -5,17 +5,20 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "akshit-gem-cli"
 version = "0.3.0a1"
-description = "ROOTXAKSHIT: Android-first AI coding agent manager and developer CLI for Termux"
+description = "ROOTXAKSHIT: Cross-platform AI coding agent manager and developer workstation CLI"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-keywords = ["rootxakshit", "android", "termux", "ai", "coding-agent", "developer-tools", "cli", "skills", "plugins"]
+keywords = ["rootxakshit", "android", "termux", "windows", "macos", "linux", "ai", "coding-agent", "developer-tools", "cli", "skills", "plugins"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Operating System :: Android",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
