@@ -126,7 +126,7 @@ python -m unittest discover -s tests -v
 agx --help
 ```
 
-Read [Android / Termux setup](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md), [contributing](CONTRIBUTING.md), and [security policy](SECURITY.md).
+Read [Android / Termux setup](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md), [GitHub discovery and SEO metadata](docs/SEO-GITHUB.md), [contributing](CONTRIBUTING.md), and [security policy](SECURITY.md).
 
 ## Roadmap
 
