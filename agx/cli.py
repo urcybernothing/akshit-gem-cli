@@ -168,7 +168,7 @@ def do_run(args: argparse.Namespace) -> int:
 def do_check(args: argparse.Namespace) -> int:
     workspace = _workspace(args.project)
     result = checks.run_checks(workspace, dry_run=args.dry_run)
-    print(f"\\n  PROJECT CHECK: {workspace}")
+    print(f"\n  PROJECT CHECK: {workspace}")
     if not result["results"]:
         info("No supported test configuration found. Add tests or a conventional test script, then run agx check.")
         return 0
