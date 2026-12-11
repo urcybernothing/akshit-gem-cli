@@ -1,7 +1,10 @@
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from agx import agents
+from agx.errors import AgentError
 
 
 class AgentTemplateTests(unittest.TestCase):
@@ -28,6 +31,29 @@ class AgentTemplateTests(unittest.TestCase):
         with patch.object(agents, "_templates", return_value={"broken": [""]}):
             result = agents.discover()
         self.assertEqual(result, [("broken", None)])
+
+    def test_configure_adds_prompt_placeholder_and_interactive_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config_path = Path(tmp) / "config.json"
+            config_path.write_text('{"agents": {}, "interactive_agents": {}}', encoding="utf-8")
+            with patch.object(agents, "CONFIG", config_path), patch.object(agents, "DEFAULT", {}):
+                agents.configure("my-agent", "my-agent-cli", ["--model", "fast"])
+                import json
+                data = json.loads(config_path.read_text(encoding="utf-8"))
+                self.assertEqual(data["agents"]["my-agent"], ["my-agent-cli", "--model", "fast", "{prompt}"])
+                self.assertEqual(data["interactive_agents"]["my-agent"], ["my-agent-cli"])
+
+    def test_configure_rejects_invalid_executable(self):
+        with self.assertRaises(AgentError):
+            agents.configure("demo", "bad command")
+
+    def test_set_default_requires_configured_agent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config_path = Path(tmp) / "config.json"
+            config_path.write_text('{"agents": {}}', encoding="utf-8")
+            with patch.object(agents, "CONFIG", config_path), patch.object(agents, "DEFAULT", {}):
+                with self.assertRaises(AgentError):
+                    agents.set_default("missing")
 
 
 if __name__ == "__main__":
