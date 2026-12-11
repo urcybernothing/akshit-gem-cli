@@ -1,16 +1,18 @@
 # Changelog
 
-## 0.2.0
-- Rebranded the terminal interface and project documentation as ROOTXAKSHIT while preserving the `agx` command and existing local data directory.
-- Improved agent diagnostics to distinguish invalid templates from missing executables.
-- Added actionable PATH guidance and stricter agent-template validation.
-- Expanded README search metadata, package keywords, classifiers, and GitHub discovery guidance.
-- Added unit tests for agent template validation and discovery.
-- Moved default-agent configuration loading into the CLI error boundary.
+## 0.3.0-alpha
 
-## 0.1.0 — public foundation
-- Termux-first Python CLI.
-- Agent discovery and configurable launch templates.
-- Interactive agent launch and one-shot tasks with confirmation.
-- Project shortcuts, Git passthrough, local notes and diagnostics.
-- Initial tests, security policy and contributor documentation.
+- Added a local skills-pack catalog and plugin commands: search, install, list, show and remove.
+- Added six built-in instruction packs for Python, web development, Termux, Git review, security and API design.
+- Plugin packs are text-only; no plugin code or install hooks are executed.
+- Updated setup guidance, command center and public documentation.
+
+## 0.2.0
+
+- ROOTXAKSHIT branding and improved diagnostics.
+- Clearer validation for agent command templates.
+- Added agent discovery tests and safer test isolation.
+
+## 0.1.0
+
+- Initial Termux-first CLI foundation, project registry, Git passthrough and local notes.
