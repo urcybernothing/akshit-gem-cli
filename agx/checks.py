@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -49,11 +50,12 @@ def discover_checks(root: Path) -> list[dict[str, Any]]:
     node = _node_test(root)
     if node:
         checks.append({"name": "Node.js tests", "command": node, "available": shutil.which(node[0]) is not None})
-    elif _has_python_tests(root):
-        if shutil.which("pytest") or _module_available("pytest"):
-            checks.append({"name": "Python tests (pytest)", "command": [shutil.which("pytest") or shutil.which("python") or "python", "-m", "pytest"], "available": True})
+    if _has_python_tests(root):
+        if _module_available("pytest"):
+            checks.append({"name": "Python tests (pytest)", "command": [sys.executable, "-m", "pytest"], "available": True})
         else:
-            checks.append({"name": "Python tests (unittest)", "command": [shutil.which("python") or "python", "-m", "unittest", "discover", "-s", "tests", "-v"], "available": True})
+            test_dir = "tests" if (root / "tests").is_dir() else "test"
+            checks.append({"name": "Python tests (unittest)", "command": [sys.executable, "-m", "unittest", "discover", "-s", test_dir, "-v"], "available": True})
     if (root / "go.mod").is_file():
         checks.append({"name": "Go tests", "command": ["go", "test", "./..."], "available": shutil.which("go") is not None})
     if (root / "Cargo.toml").is_file():
