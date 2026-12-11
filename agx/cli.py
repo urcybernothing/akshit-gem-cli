@@ -1,0 +1,238 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from . import __version__
+from .agents import discover, interactive, run_prompt
+from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
+from .errors import AgxError
+from .projects import add as add_project, all_projects, remove as remove_project, use as use_project
+from .ui import banner, fail, info, ok, warn
+
+
+def _workspace(project: str | None) -> Path:
+    return use_project(project) if project else Path.cwd().resolve()
+
+
+def do_setup(_args: argparse.Namespace) -> int:
+    ensure_home()
+    ok(f"Config: {CONFIG}")
+    ok(f"Local data: {HOME}")
+    info("No provider API keys are stored by AKSHIT GEM CLI.")
+    return 0
+
+
+def do_doctor(_args: argparse.Namespace) -> int:
+    ensure_home()
+    print(f"  AKSHIT GEM CLI v{__version__}")
+    print(f"  Platform : {platform.platform()}")
+    print(f"  Python   : {sys.version.split()[0]}")
+    print(f"  Data dir : {HOME}")
+    for executable in ("git", "python", "node", "npm", "go"):
+        print(f"  {'✔' if shutil.which(executable) else '·'} {executable}")
+    print("\n  Agent availability:")
+    discover()
+    return 0
+
+
+def do_agents(_args: argparse.Namespace) -> int:
+    discover()
+    return 0
+
+
+def do_project(args: argparse.Namespace) -> int:
+    if args.action == "add":
+        path = add_project(args.name, args.path)
+        ok(f"Saved {args.name} → {path}")
+    elif args.action == "list":
+        projects = all_projects()
+        if not projects:
+            info("No saved projects. Use: agx project add NAME PATH")
+        for name, path in sorted(projects.items()):
+            print(f"  {name:<20} {path}")
+    elif args.action == "use":
+        print(use_project(args.name))
+    elif args.action == "remove":
+        remove_project(args.name)
+        ok(f"Removed shortcut: {args.name}")
+    return 0
+
+
+def do_run(args: argparse.Namespace) -> int:
+    workspace = _workspace(args.project)
+    cfg = load(CONFIG, DEFAULT)
+    if cfg.get("confirm_agent_runs", True):
+        print(f"\n  Agent     : {args.agent}\n  Workspace : {workspace}\n  Prompt    : {args.prompt}\n")
+        try:
+            answer = input("  Start agent? [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            warn("Cancelled.")
+            return 130
+        if answer not in ("y", "yes"):
+            warn("Cancelled.")
+            return 1
+    return run_prompt(args.agent, args.prompt, str(workspace))
+
+
+def do_shell(args: argparse.Namespace) -> int:
+    return interactive(args.agent, str(_workspace(args.project)))
+
+
+def do_config(args: argparse.Namespace) -> int:
+    ensure_home()
+    if args.action == "path":
+        print(CONFIG)
+    elif args.action == "show":
+        print(json.dumps(load(CONFIG, DEFAULT), indent=2, ensure_ascii=False))
+    elif args.action == "edit":
+        editor = os.environ.get("EDITOR") or ("nano" if shutil.which("nano") else "vi")
+        if not shutil.which(editor):
+            raise AgxError(f"Editor '{editor}' not found. Set EDITOR or install nano.")
+        return subprocess.run([editor, str(CONFIG)], check=False).returncode
+    return 0
+
+
+def do_git(args: argparse.Namespace) -> int:
+    workspace = _workspace(args.project)
+    if not shutil.which("git"):
+        raise AgxError("Git is not installed. On Termux run: pkg install git")
+    if not args.git_args:
+        args.git_args = ["status"]
+    try:
+        return subprocess.run(["git", *args.git_args], cwd=workspace, check=False).returncode
+    except OSError as exc:
+        raise AgxError(f"Git failed to start: {exc}") from exc
+
+
+def do_notes(args: argparse.Namespace) -> int:
+    notes = load(NOTES, [])
+    if not isinstance(notes, list):
+        raise AgxError(f"Notes file must contain a JSON array: {NOTES}")
+    if args.action == "add":
+        notes.append({"text": args.text, "created": datetime.now().astimezone().isoformat(timespec="seconds")})
+        save(NOTES, notes)
+        ok("Note saved locally.")
+    elif args.action == "list":
+        if not notes:
+            info("No notes yet.")
+        for index, note in enumerate(notes, 1):
+            if isinstance(note, dict):
+                print(f"  {index:>3}. {note.get('text', '')}  ({note.get('created', 'unknown date')})")
+    elif args.action == "clear":
+        try:
+            answer = input("Delete all local notes? [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            warn("Cancelled.")
+            return 130
+        if answer in ("y", "yes"):
+            save(NOTES, [])
+            ok("Notes cleared.")
+        else:
+            warn("Cancelled.")
+    return 0
+
+
+def do_menu(_args: argparse.Namespace) -> int:
+    banner()
+    print("  COMMAND CENTER")
+    print("  ─────────────────────────────────────────")
+    print("  agx doctor                         System check")
+    print("  agx agents                         Detect AI agents")
+    print("  agx project add/list/use/remove    Workspaces")
+    print("  agx run --agent NAME TEXT          One-shot task")
+    print("  agx shell --agent NAME             Interactive agent")
+    print("  agx git status                     Git in workspace")
+    print("  agx notes add/list/clear            Local notes")
+    print("  agx config show/edit                Settings")
+    print("  ─────────────────────────────────────────")
+    print("  Example: agx run --agent opencode 'Review this code'")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="agx", description="AKSHIT GEM CLI — Android-first AI developer workstation")
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("setup").set_defaults(func=do_setup)
+    sub.add_parser("doctor").set_defaults(func=do_doctor)
+    sub.add_parser("agents").set_defaults(func=do_agents)
+    sub.add_parser("menu").set_defaults(func=do_menu)
+
+    project = sub.add_parser("project")
+    actions = project.add_subparsers(dest="action", required=True)
+    item = actions.add_parser("add")
+    item.add_argument("name")
+    item.add_argument("path")
+    item.set_defaults(func=do_project)
+    item = actions.add_parser("list")
+    item.set_defaults(func=do_project)
+    item = actions.add_parser("use")
+    item.add_argument("name")
+    item.set_defaults(func=do_project)
+    item = actions.add_parser("remove")
+    item.add_argument("name")
+    item.set_defaults(func=do_project)
+
+    run = sub.add_parser("run")
+    run.add_argument("--agent")
+    run.add_argument("--project")
+    run.add_argument("prompt")
+    run.set_defaults(func=do_run)
+
+    shell = sub.add_parser("shell")
+    shell.add_argument("--agent", default="opencode")
+    shell.add_argument("--project")
+    shell.set_defaults(func=do_shell)
+
+    config = sub.add_parser("config")
+    config.add_argument("action", choices=("show", "edit", "path"))
+    config.set_defaults(func=do_config)
+
+    git = sub.add_parser("git")
+    git.add_argument("--project")
+    git.add_argument("git_args", nargs=argparse.REMAINDER)
+    git.set_defaults(func=do_git)
+
+    notes = sub.add_parser("notes")
+    notes.add_argument("action", choices=("add", "list", "clear"))
+    notes.add_argument("text", nargs="?")
+    notes.set_defaults(func=do_notes)
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    if len(sys.argv) == 1:
+        return do_menu(argparse.Namespace())
+    args = parser.parse_args()
+    if args.command == "run" and not args.agent:
+        args.agent = load(CONFIG, DEFAULT).get("default_agent", "opencode")
+    if args.command == "notes" and args.action == "add" and not (args.text or "").strip():
+        parser.error("notes add requires non-empty TEXT")
+    try:
+        return args.func(args)
+    except AgxError as exc:
+        fail(str(exc))
+        return 2
+    except KeyboardInterrupt:
+        warn("Interrupted.")
+        return 130
+    except BrokenPipeError:
+        return 0
+    except Exception as exc:
+        fail(f"Unexpected error: {type(exc).__name__}: {exc}")
+        info("Please report a bug with the command, traceback context, and version. Never include secrets.")
+        if os.environ.get("AGX_DEBUG") == "1":
+            raise
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
