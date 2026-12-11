@@ -15,6 +15,8 @@ from .agents import configure as configure_agent, discover, interactive, run_pro
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
 from . import plugins
+from .context import build as build_context
+from .sessions import get as get_session, list_sessions, record as record_session
 from .projects import add as add_project, all_projects, remove as remove_project, scan as scan_project, use as use_project
 from .ui import BRAND, banner, color, fail, info, ok, warn
 
@@ -139,9 +141,14 @@ def do_plugin(args: argparse.Namespace) -> int:
 
 def do_run(args: argparse.Namespace) -> int:
     workspace = _workspace(args.project)
+    skill_names = args.skill or []
+    context_text, context_sources = build_context(workspace, skill_names)
+    effective_prompt = context_text + args.prompt if context_text else args.prompt
     cfg = load(CONFIG, DEFAULT)
     if cfg.get("confirm_agent_runs", True):
-        print(f"\n  Agent     : {args.agent}\n  Workspace : {workspace}\n  Prompt    : {args.prompt}\n")
+        print(f"\n  Agent     : {args.agent}\n  Workspace : {workspace}")
+        print(f"  Context   : {', '.join(context_sources) if context_sources else 'none'}")
+        print(f"  Prompt    : {args.prompt}\n")
         try:
             answer = input("  Start agent? [y/N] ").strip().lower()
         except (EOFError, KeyboardInterrupt):
@@ -150,7 +157,30 @@ def do_run(args: argparse.Namespace) -> int:
         if answer not in ("y", "yes"):
             warn("Cancelled.")
             return 1
-    return run_prompt(args.agent, args.prompt, str(workspace))
+    result = run_prompt(args.agent, effective_prompt, str(workspace))
+    session_id = record_session(args.agent, str(workspace), args.prompt, context_sources, result)
+    info(f"Local session saved: {session_id} (history stores the prompt; avoid including secrets).")
+    return result
+
+
+def do_sessions(args: argparse.Namespace) -> int:
+    if args.action == "list":
+        items = list_sessions(args.limit)
+        if not items:
+            info("No local agent sessions yet. Start one with: agx run \"your task\"")
+        for item in items:
+            print(f"  {item.get('id', '?')}  {item.get('created', '')}  {item.get('agent', '?'):<12} exit={item.get('exit_code', '?')}  {item.get('project', '')}")
+    elif args.action == "show":
+        item = get_session(args.session_id)
+        print(f"\n  SESSION: {item['id']}")
+        print(f"  Created : {item.get('created', '')}")
+        print(f"  Agent   : {item.get('agent', '')}")
+        print(f"  Project : {item.get('project', '')}")
+        print(f"  Skills  : {', '.join(item.get('skills', [])) or 'none'}")
+        print(f"  Exit    : {item.get('exit_code', '')}")
+        print("\n  PROMPT\n")
+        print(item.get("prompt", ""))
+    return 0
 
 
 def do_shell(args: argparse.Namespace) -> int:
@@ -315,6 +345,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run")
     run.add_argument("--agent")
     run.add_argument("--project")
+    run.add_argument("--skill", action="append", help="Add an installed skill pack (repeatable)")
     run.add_argument("prompt")
     run.set_defaults(func=do_run)
 
@@ -331,6 +362,15 @@ def build_parser() -> argparse.ArgumentParser:
     git.add_argument("--project")
     git.add_argument("git_args", nargs=argparse.REMAINDER)
     git.set_defaults(func=do_git)
+
+    sessions = sub.add_parser("sessions", help="View local agent run history")
+    session_actions = sessions.add_subparsers(dest="action", required=True)
+    item = session_actions.add_parser("list")
+    item.add_argument("--limit", type=int, default=20)
+    item.set_defaults(func=do_sessions)
+    item = session_actions.add_parser("show")
+    item.add_argument("session_id")
+    item.set_defaults(func=do_sessions)
 
     notes = sub.add_parser("notes")
     notes.add_argument("action", choices=("add", "list", "clear"))
