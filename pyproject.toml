@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "akshit-gem-cli"
+version = "0.1.0"
+description = "Android-first multi-agent coding CLI for Termux"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+agx = "agx.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agx*"]
