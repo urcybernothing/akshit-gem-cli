@@ -12,7 +12,7 @@ It is an independent open-source project—not affiliated with AntiGem, Google, 
 
 ## Project status
 
-Current development build: **v0.3.0-alpha.3**. It adds project context, explicit skill injection, local run history and a portable MCP stdio registry with Claude Code/Gemini CLI project-config export. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
+Current development build: **v0.3.0-alpha.4**. It adds project context, local run history, MCP configuration export and GitHub account authentication using the official Device Flow or a hidden-prompt PAT fallback. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
 
 ## Features
 
@@ -25,6 +25,7 @@ Current development build: **v0.3.0-alpha.3**. It adds project context, explicit
 - Keep local notes on-device.
 - Install built-in skills or import your own Markdown instruction packs.
 - Register local MCP stdio servers and export provider-native project configs for Claude Code and Gemini CLI.
+- Connect a GitHub account using browser/device authorization or a manually entered PAT; store credentials locally with owner-only permissions.
 - No mandatory third-party Python dependencies.
 
 ## Install on Android / Termux
@@ -59,6 +60,10 @@ agx sessions list
 agx mcp add github --env GITHUB_PERSONAL_ACCESS_TOKEN npx -y @modelcontextprotocol/server-github
 agx mcp doctor
 agx mcp export --format gemini --project demo
+# Set the public Client ID for the ROOTXAKSHIT GitHub App (see docs/GITHUB.md)
+export AGX_GITHUB_CLIENT_ID=YOUR_GITHUB_APP_CLIENT_ID
+agx github login
+agx github status
 agx git --project demo status
 agx notes add "Review API error handling"
 agx notes list
@@ -112,6 +117,9 @@ Packs are inert Markdown instruction files. Local imports are limited to UTF-8 M
 | `agx mcp add/list/show/remove` | Manage local MCP server definitions |
 | `agx mcp doctor` | Check MCP executable and required environment variables |
 | `agx mcp export --format claude|gemini` | Merge MCP servers into a provider project config |
+| `agx github login` | Connect GitHub through browser/device authorization |
+| `agx github login --pat` | Connect with a hidden-prompt Personal Access Token |
+| `agx github status/logout` | Verify or disconnect GitHub account |
 | `agx git status` | Run Git in current workspace |
 | `agx notes add/list/clear` | Manage local notes |
 | `agx config show/edit/path` | Manage local configuration |
@@ -132,7 +140,7 @@ python -m unittest discover -s tests -v
 agx --help
 ```
 
-See [Termux guide](docs/ANDROID-TERMUX.md), [MCP guide](docs/MCP.md), [architecture](docs/ARCHITECTURE.md), [plugin guide](docs/PLUGINS.md), [contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
+See [Termux guide](docs/ANDROID-TERMUX.md), [GitHub account guide](docs/GITHUB.md), [MCP guide](docs/MCP.md), [architecture](docs/ARCHITECTURE.md), [plugin guide](docs/PLUGINS.md), [contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
 ## Roadmap
 
@@ -146,6 +154,7 @@ See [Termux guide](docs/ANDROID-TERMUX.md), [MCP guide](docs/MCP.md), [architect
 - [ ] Full-screen TUI and shell completion
 - [ ] Remote plugin registry with signatures and trust controls
 - [x] Local MCP stdio registry and Claude/Gemini project-config export
+- [x] GitHub device login, PAT fallback, local credential storage and refresh
 - [ ] MCP protocol inspector, per-tool permissions and remote HTTP transport
 - [ ] Provider-native session resume and streaming adapters
 - [ ] Workspace-scoped memory and diff review

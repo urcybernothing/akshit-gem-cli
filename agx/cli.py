@@ -7,14 +7,16 @@ import platform
 import shutil
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+import getpass
+import webbrowser
 
 from . import __version__
 from .agents import configure as configure_agent, discover, interactive, run_prompt, set_default
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
-from . import plugins, mcp
+from . import plugins, mcp, github_auth
 from .context import build as build_context
 from .sessions import get as get_session, list_sessions, record as record_session
 from .projects import add as add_project, all_projects, remove as remove_project, scan as scan_project, use as use_project
@@ -197,6 +199,53 @@ def do_mcp(args: argparse.Namespace) -> int:
         ok(f"Exported {args.format} MCP configuration → {target}")
         info("Only variable references are exported; set required environment variables in your shell.")
         info("The target config is merged, not replaced. Review it before starting your agent.")
+    return 0
+
+
+def do_github(args: argparse.Namespace) -> int:
+    if args.action == "login":
+        if args.pat:
+            try:
+                token = getpass.getpass("GitHub Personal Access Token (input hidden): ").strip()
+            except (EOFError, KeyboardInterrupt):
+                warn("Cancelled.")
+                return 130
+            result = github_auth.login_with_pat(token)
+        else:
+            client_id = args.client_id or os.environ.get("AGX_GITHUB_CLIENT_ID")
+            if not client_id:
+                raise AgxError("Set AGX_GITHUB_CLIENT_ID to your GitHub App Client ID, or pass --client-id. See docs/GITHUB.md.")
+            device = github_auth.request_device_code(client_id)
+            print("\n  GITHUB DEVICE LOGIN")
+            print(f"  Open : {device['verification_uri']}")
+            print(f"  Code : {device['user_code']}")
+            print("  Enter this code on GitHub. Keep it private; it expires shortly.")
+            opener = shutil.which("termux-open-url")
+            if opener:
+                subprocess.Popen([opener, str(device["verification_uri"])],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                webbrowser.open(str(device["verification_uri"]))
+            info("Waiting for GitHub authorization...")
+            token_data = github_auth.poll_for_token(client_id, device)
+            result = github_auth.login_with_device_token(client_id, token_data)
+        ok(f"Connected GitHub account: @{result['login']}")
+        info("Credentials saved locally with owner-only permissions.")
+    elif args.action == "status":
+        result = github_auth.status()
+        print(f"  GitHub account : @{result['login']}")
+        print(f"  Login method   : {result['auth_method']}")
+        if result.get("expires_at"):
+            expires = datetime.fromtimestamp(int(result["expires_at"]), timezone.utc).astimezone()
+            print(f"  Access token   : expires {expires.isoformat(timespec='minutes')}")
+        else:
+            print("  Access token   : expiry not provided by GitHub")
+        ok("GitHub connection verified.")
+    elif args.action == "logout":
+        if github_auth.logout():
+            ok("GitHub credentials removed from this device.")
+        else:
+            info("No GitHub account was connected.")
     return 0
 
 
@@ -422,6 +471,17 @@ def build_parser() -> argparse.ArgumentParser:
     item.add_argument("--format", choices=("claude", "gemini"), required=True)
     item.add_argument("--project")
     item.set_defaults(func=do_mcp)
+
+    github = sub.add_parser("github", help="Connect and manage a GitHub account")
+    github_actions = github.add_subparsers(dest="action", required=True)
+    item = github_actions.add_parser("login", help="Connect through browser device login or a PAT")
+    item.add_argument("--client-id", help="Public GitHub App Client ID (or set AGX_GITHUB_CLIENT_ID)")
+    item.add_argument("--pat", action="store_true", help="Prompt for a Personal Access Token instead")
+    item.set_defaults(func=do_github)
+    item = github_actions.add_parser("status", help="Verify the connected GitHub account")
+    item.set_defaults(func=do_github)
+    item = github_actions.add_parser("logout", help="Remove locally stored GitHub credentials")
+    item.set_defaults(func=do_github)
 
     sessions = sub.add_parser("sessions", help="View local agent run history")
     session_actions = sessions.add_subparsers(dest="action", required=True)
