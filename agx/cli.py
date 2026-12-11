@@ -14,7 +14,7 @@ from . import __version__
 from .agents import configure as configure_agent, discover, interactive, run_prompt, set_default
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
-from . import plugins
+from . import plugins, mcp
 from .context import build as build_context
 from .sessions import get as get_session, list_sessions, record as record_session
 from .projects import add as add_project, all_projects, remove as remove_project, scan as scan_project, use as use_project
@@ -161,6 +161,43 @@ def do_run(args: argparse.Namespace) -> int:
     session_id = record_session(args.agent, str(workspace), args.prompt, context_sources, result)
     info(f"Local session saved: {session_id} (history stores the prompt; avoid including secrets).")
     return result
+
+
+def do_mcp(args: argparse.Namespace) -> int:
+    if args.action == "add":
+        mcp.add(args.name, args.command, args.arguments, args.env or [])
+        ok(f"Registered MCP server: {args.name}")
+        info("Server commands are trusted executable code. Review the command and package before exporting.")
+    elif args.action == "list":
+        items = mcp.all_servers()
+        if not items:
+            info("No MCP servers registered. Add one with: agx mcp add NAME COMMAND [ARGS...]")
+        for name, item in sorted(items.items()):
+            print(f"  {name:<18} {item['command']} {' '.join(item['args'])}")
+            if item.get("env_vars"):
+                print(f"  {'':18} env references: {', '.join(item['env_vars'])}")
+    elif args.action == "show":
+        item = mcp.show(args.name)
+        print(json.dumps({"name": args.name, **item}, indent=2, ensure_ascii=False))
+    elif args.action == "remove":
+        mcp.remove(args.name)
+        ok(f"Removed MCP server: {args.name}")
+    elif args.action == "doctor":
+        results = mcp.doctor()
+        if not results:
+            info("No MCP servers registered.")
+        for item in results:
+            status = "✔" if item["command_found"] and not item["missing_env"] else "!"
+            print(f"  {status} {item['name']:<18} {item['resolved_command'] or 'COMMAND NOT FOUND'}")
+            if item["missing_env"]:
+                print(f"  {'':21} missing environment variables: {', '.join(item['missing_env'])}")
+    elif args.action == "export":
+        project = _workspace(args.project) if args.project else Path.cwd()
+        target = mcp.export(args.format, project)
+        ok(f"Exported {args.format} MCP configuration → {target}")
+        info("Only variable references are exported; set required environment variables in your shell.")
+        info("The target config is merged, not replaced. Review it before starting your agent.")
+    return 0
 
 
 def do_sessions(args: argparse.Namespace) -> int:
@@ -362,6 +399,29 @@ def build_parser() -> argparse.ArgumentParser:
     git.add_argument("--project")
     git.add_argument("git_args", nargs=argparse.REMAINDER)
     git.set_defaults(func=do_git)
+
+    mcp_parser = sub.add_parser("mcp", help="Register and export Model Context Protocol servers")
+    mcp_actions = mcp_parser.add_subparsers(dest="action", required=True)
+    item = mcp_actions.add_parser("add", help="Register a local stdio MCP server")
+    item.add_argument("name")
+    item.add_argument("--env", action="append", help="Environment variable name to pass by reference (repeatable)")
+    item.add_argument("command")
+    item.add_argument("arguments", nargs=argparse.REMAINDER)
+    item.set_defaults(func=do_mcp)
+    item = mcp_actions.add_parser("list")
+    item.set_defaults(func=do_mcp)
+    item = mcp_actions.add_parser("show")
+    item.add_argument("name")
+    item.set_defaults(func=do_mcp)
+    item = mcp_actions.add_parser("remove")
+    item.add_argument("name")
+    item.set_defaults(func=do_mcp)
+    item = mcp_actions.add_parser("doctor", help="Check commands and required environment variables")
+    item.set_defaults(func=do_mcp)
+    item = mcp_actions.add_parser("export", help="Merge registered servers into provider project config")
+    item.add_argument("--format", choices=("claude", "gemini"), required=True)
+    item.add_argument("--project")
+    item.set_defaults(func=do_mcp)
 
     sessions = sub.add_parser("sessions", help="View local agent run history")
     session_actions = sessions.add_subparsers(dest="action", required=True)

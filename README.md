@@ -12,7 +12,7 @@ It is an independent open-source project—not affiliated with AntiGem, Google, 
 
 ## Project status
 
-Current development build: **v0.3.0-alpha.2**. It adds project instruction discovery, explicit skill injection into agent runs and local run history. Session history is not the same as provider-native session resume. MCP management, a mobile dashboard, streaming adapters and remote VPS control are still planned.
+Current development build: **v0.3.0-alpha.3**. It adds project context, explicit skill injection, local run history and a portable MCP stdio registry with Claude Code/Gemini CLI project-config export. MCP tools are still executed by the provider CLI, not by ROOTXAKSHIT itself. Session history is not provider-native resume.
 
 ## Features
 
@@ -24,6 +24,7 @@ Current development build: **v0.3.0-alpha.2**. It adds project instruction disco
 - Run Git commands in a selected workspace.
 - Keep local notes on-device.
 - Install built-in skills or import your own Markdown instruction packs.
+- Register local MCP stdio servers and export provider-native project configs for Claude Code and Gemini CLI.
 - No mandatory third-party Python dependencies.
 
 ## Install on Android / Termux
@@ -55,6 +56,9 @@ agx doctor
 agx shell --project demo
 agx run --project demo --skill python-pro "Review this code and suggest tests"
 agx sessions list
+agx mcp add github --env GITHUB_PERSONAL_ACCESS_TOKEN npx -y @modelcontextprotocol/server-github
+agx mcp doctor
+agx mcp export --format gemini --project demo
 agx git --project demo status
 agx notes add "Review API error handling"
 agx notes list
@@ -105,6 +109,9 @@ Packs are inert Markdown instruction files. Local imports are limited to UTF-8 M
 | `agx shell` | Launch default interactive agent |
 | `agx run [--project NAME] [--skill NAME] "PROMPT"` | Run with project context and selected skills |
 | `agx sessions list/show` | View local run history (not provider resume) |
+| `agx mcp add/list/show/remove` | Manage local MCP server definitions |
+| `agx mcp doctor` | Check MCP executable and required environment variables |
+| `agx mcp export --format claude|gemini` | Merge MCP servers into a provider project config |
 | `agx git status` | Run Git in current workspace |
 | `agx notes add/list/clear` | Manage local notes |
 | `agx config show/edit/path` | Manage local configuration |
@@ -125,7 +132,7 @@ python -m unittest discover -s tests -v
 agx --help
 ```
 
-See [Termux guide](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md), [plugin guide](docs/PLUGINS.md), [contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
+See [Termux guide](docs/ANDROID-TERMUX.md), [MCP guide](docs/MCP.md), [architecture](docs/ARCHITECTURE.md), [plugin guide](docs/PLUGINS.md), [contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
 ## Roadmap
 
@@ -138,7 +145,8 @@ See [Termux guide](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md)
 - [x] Local agent run history
 - [ ] Full-screen TUI and shell completion
 - [ ] Remote plugin registry with signatures and trust controls
-- [ ] MCP server registry and permission-scoped integrations
+- [x] Local MCP stdio registry and Claude/Gemini project-config export
+- [ ] MCP protocol inspector, per-tool permissions and remote HTTP transport
 - [ ] Provider-native session resume and streaming adapters
 - [ ] Workspace-scoped memory and diff review
 - [ ] Optional remote VPS mode over SSH
