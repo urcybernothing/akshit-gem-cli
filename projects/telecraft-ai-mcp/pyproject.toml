@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "telecraft-ai-mcp"
+version = "0.1.0"
+description = "MCP server for building and safely validating Telegram bot starter projects"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "mcp[cli]>=1.9,<2",
+  "httpx>=0.27,<1",
+  "python-dotenv>=1.0,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9"]
+
+[project.scripts]
+telecraft-mcp = "telecraft_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/telecraft_mcp"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
