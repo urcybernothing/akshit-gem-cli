@@ -2,7 +2,7 @@
 
 **ROOTXAKSHIT | Your Android. Your Terminal. Your AI Workflow.**
 
-ROOTXAKSHIT (command: `agx`) is an Android-first, Termux-compatible developer workstation CLI for managing coding-agent CLIs, project workspaces, Git commands, local notes and reusable AI skills packs.
+ROOTXAKSHIT (command: `agx`) is an Android-first, Termux-compatible developer workstation CLI for managing AI coding-agent commands, project workspaces, Git, local notes and reusable skills packs.
 
 It is an independent open-source project—not affiliated with AntiGem, Google, Anthropic, OpenAI, DeepSeek or any AI provider. Third-party agent applications and accounts are configured separately by the user.
 
@@ -12,23 +12,21 @@ It is an independent open-source project—not affiliated with AntiGem, Google, 
 
 ## Project status
 
-Current release: **v0.3.0-alpha**. Includes the CLI foundation, agent command discovery, project registry, Git passthrough, local notes and a safe built-in skills-pack manager. Full-screen TUI, remote plugin registries, executable third-party plugins, MCP server management, streaming adapters and remote VPS control are not implemented yet.
+Current development build: **v0.3.0-alpha.1**. It includes agent command configuration, project registry and read-only scan, Git passthrough, local notes, built-in skills packs and safe local Markdown imports. It does not yet provide a remote marketplace, executable plugins, MCP server management, a full-screen TUI, streaming adapters or remote VPS control.
 
 ## Features
 
 - Designed for Android + Termux; no root required.
-- Detect configured AI agent commands and explain missing executables.
-- Launch installed interactive agent CLIs or run one-shot prompts.
-- Save and switch named project workspaces.
+- Discover and configure coding-agent CLI commands.
+- Choose a default agent and launch interactive or one-shot sessions.
+- Save, switch and inspect named project workspaces.
+- Read-only project inventory with dependency/build folders excluded.
 - Run Git commands in a selected workspace.
 - Keep local notes on-device.
-- Browse, install, inspect and remove built-in AI skills packs.
+- Install built-in skills or import your own Markdown instruction packs.
 - No mandatory third-party Python dependencies.
-- Confirmation before one-shot agent execution.
 
 ## Install on Android / Termux
-
-Install Termux from its official source, open it, then run:
 
 ```bash
 pkg update -y
@@ -40,72 +38,71 @@ agx setup
 agx doctor
 ```
 
-Start the command center with `agx`.
+Run `agx` to open the command center.
 
 ## Quick start
 
 ```bash
-agx doctor
-agx agents
 mkdir -p ~/projects/demo
 agx project add demo ~/projects/demo
-agx project list
+agx project scan demo
 agx plugin search
 agx plugin install termux-android
 agx plugin list
-agx plugin show termux-android
-agx shell --agent opencode --project demo
-agx run --agent opencode --project demo "Review this code and suggest tests"
+agx agent configure opencode opencode run
+agx agent default opencode
+agx doctor
+agx shell --project demo
+agx run --project demo "Review this code and suggest tests"
 agx git --project demo status
 agx notes add "Review API error handling"
 agx notes list
 ```
 
+## Configure an AI agent
+
+ROOTXAKSHIT does not install or authenticate third-party agent programs. Install an agent from its official source, then configure the executable and any fixed arguments:
+
+```bash
+agx agent configure myagent my-agent-cli --model fast
+agx agent default myagent
+agx doctor
+agx shell
+agx run "Explain this project"
+```
+
+The configure command stores an argument list, not a shell command string. ROOTXAKSHIT invokes processes without a shell. The prompt is appended as one argument. For providers with different command syntax, edit `~/.akshit-gem/config.json` and review both `agents` and `interactive_agents`. Verify the exact CLI syntax in that agent's official documentation.
+
 ## Skills / plugins
 
-ROOTXAKSHIT includes a small catalog of reusable instruction packs:
-
-| Pack | Purpose |
-|---|---|
-| `python-pro` | Python debugging, testing and packaging |
-| `web-builder` | Responsive full-stack web development |
-| `termux-android` | Android, Termux and ARM compatibility |
-| `git-review` | Diff review and safe Git workflows |
-| `security-audit` | Application security review |
-| `api-designer` | REST API design and contracts |
+Built-in packs: `python-pro`, `web-builder`, `termux-android`, `git-review`, `security-audit` and `api-designer`.
 
 ```bash
 agx plugin search
 agx plugin install python-pro
-agx plugin list
 agx plugin show python-pro
-agx plugin remove python-pro
+agx plugin import my-skill ~/skills/my-skill.md
+agx plugin list
+agx plugin remove my-skill
 ```
 
-Packs are stored in `~/.akshit-gem/plugins/`. They contain a manifest and a `SKILL.md` text file. They do not execute code, install packages, run hooks or access API keys. See [plugin guide](docs/PLUGINS.md).
-
-## AI agent setup
-
-ROOTXAKSHIT does not bundle agent applications. Install your preferred agent from its official documentation, authenticate with that provider, and ensure its executable is available on Termux PATH. Then run `agx doctor`.
-
-Default command templates live in `~/.akshit-gem/config.json` and can be edited with `agx config edit`. API keys belong in the provider's supported authentication flow or environment—not in this public repository or skill packs.
+Packs are inert Markdown instruction files. Local imports are limited to UTF-8 Markdown files up to 128 KiB. They do not execute code or install packages. Instructions can influence an AI agent when you supply them, so review packs before use. See [plugin guide](docs/PLUGINS.md).
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `agx` | Command center |
+| `agx` / `agx menu` | Command center |
 | `agx setup` / `agx doctor` | Initialize / diagnose |
-| `agx agents` | Check agent executables |
-| `agx plugin search` | Browse skills catalog |
-| `agx plugin install NAME` | Install a built-in skill pack |
-| `agx plugin list` | List installed packs |
-| `agx plugin show NAME` | Display skill instructions |
-| `agx plugin remove NAME` | Remove a pack |
-| `agx project add NAME PATH` | Register a workspace |
-| `agx project list/use/remove` | Manage workspaces |
-| `agx shell --agent NAME` | Launch an interactive agent |
-| `agx run --agent NAME "PROMPT"` | Run a confirmed one-shot task |
+| `agx agents` / `agx agent list` | Detect configured agents |
+| `agx agent configure NAME COMMAND [ARGS...]` | Configure an agent command |
+| `agx agent default NAME` | Choose default agent |
+| `agx project add/list/use/remove` | Manage workspaces |
+| `agx project scan NAME` | Read-only file inventory |
+| `agx plugin search/install/list/show/remove` | Manage built-in skills |
+| `agx plugin import NAME FILE.md` | Import local Markdown instructions |
+| `agx shell` | Launch default interactive agent |
+| `agx run "PROMPT"` | Run a confirmed one-shot prompt |
 | `agx git status` | Run Git in current workspace |
 | `agx notes add/list/clear` | Manage local notes |
 | `agx config show/edit/path` | Manage local configuration |
@@ -131,10 +128,11 @@ See [Termux guide](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md)
 ## Roadmap
 
 - [x] Termux-first CLI foundation
-- [x] Agent discovery and configurable launch templates
-- [x] Project registry, Git passthrough and local notes
-- [x] Safe local instruction-pack plugin manager
-- [ ] Interactive full-screen TUI and shell completion
+- [x] Agent discovery and configurable command templates
+- [x] Default-agent selection
+- [x] Project registry, Git passthrough, notes and read-only project scan
+- [x] Built-in skills and safe local Markdown imports
+- [ ] Full-screen TUI and shell completion
 - [ ] Remote plugin registry with signatures and trust controls
 - [ ] MCP server registry and permission-scoped integrations
 - [ ] Persistent agent sessions and streaming adapters
