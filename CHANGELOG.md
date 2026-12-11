@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-alpha.2
+
+- Added bounded project instruction discovery from AGX.md, AGENTS.md, CLAUDE.md and GEMINI.md.
+- Added explicit skill injection with `agx run --skill NAME`.
+- Added local run history with `agx sessions list/show`; this is prompt recall, not provider-native session resume.
+- Session history is stored locally with restrictive file permissions; prompts are included, so do not submit secrets.
+- Added tests for instruction discovery, symlink handling, skill injection and session storage.
+
 ## 0.3.0-alpha.1
 
 - Added `agx agent configure` to register custom agent executable templates without shell evaluation.

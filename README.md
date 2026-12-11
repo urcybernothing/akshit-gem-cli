@@ -12,7 +12,7 @@ It is an independent open-source project—not affiliated with AntiGem, Google, 
 
 ## Project status
 
-Current development build: **v0.3.0-alpha.1**. It includes agent command configuration, project registry and read-only scan, Git passthrough, local notes, built-in skills packs and safe local Markdown imports. It does not yet provide a remote marketplace, executable plugins, MCP server management, a full-screen TUI, streaming adapters or remote VPS control.
+Current development build: **v0.3.0-alpha.2**. It adds project instruction discovery, explicit skill injection into agent runs and local run history. Session history is not the same as provider-native session resume. MCP management, a mobile dashboard, streaming adapters and remote VPS control are still planned.
 
 ## Features
 
@@ -53,7 +53,8 @@ agx agent configure opencode opencode run
 agx agent default opencode
 agx doctor
 agx shell --project demo
-agx run --project demo "Review this code and suggest tests"
+agx run --project demo --skill python-pro "Review this code and suggest tests"
+agx sessions list
 agx git --project demo status
 agx notes add "Review API error handling"
 agx notes list
@@ -86,7 +87,7 @@ agx plugin list
 agx plugin remove my-skill
 ```
 
-Packs are inert Markdown instruction files. Local imports are limited to UTF-8 Markdown files up to 128 KiB. They do not execute code or install packages. Instructions can influence an AI agent when you supply them, so review packs before use. See [plugin guide](docs/PLUGINS.md).
+Packs are inert Markdown instruction files. Local imports are limited to UTF-8 Markdown files up to 128 KiB. They do not execute code or install packages. Use `agx run --skill NAME` to add a pack to one agent request. Project context is discovered from root-level `AGX.md`, `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` files. See [plugin guide](docs/PLUGINS.md).
 
 ## Commands
 
@@ -102,14 +103,15 @@ Packs are inert Markdown instruction files. Local imports are limited to UTF-8 M
 | `agx plugin search/install/list/show/remove` | Manage built-in skills |
 | `agx plugin import NAME FILE.md` | Import local Markdown instructions |
 | `agx shell` | Launch default interactive agent |
-| `agx run "PROMPT"` | Run a confirmed one-shot prompt |
+| `agx run [--project NAME] [--skill NAME] "PROMPT"` | Run with project context and selected skills |
+| `agx sessions list/show` | View local run history (not provider resume) |
 | `agx git status` | Run Git in current workspace |
 | `agx notes add/list/clear` | Manage local notes |
 | `agx config show/edit/path` | Manage local configuration |
 
 ## Privacy and security
 
-Local app data is stored in `~/.akshit-gem/` (or `AGX_HOME`). ROOTXAKSHIT does not send project files to a ROOTXAKSHIT server. When launched, third-party agents may process prompts and files under their own service terms.
+Local app data is stored in `~/.akshit-gem/` (or `AGX_HOME`). Session history stores prompts and run metadata in `sessions.jsonl`; it is kept on-device with restrictive file permissions. Avoid putting passwords, API keys or other secrets in prompts. ROOTXAKSHIT does not send project files to a ROOTXAKSHIT server. When launched, third-party agents may process prompts and files under their own service terms.
 
 This CLI is not a sandbox. An agent can generally access files and commands available to the current Termux user. Use dedicated workspaces, review changes, keep backups and avoid unnecessary shared-storage permissions. ROOTXAKSHIT does not automatically use root or sudo.
 
@@ -132,10 +134,12 @@ See [Termux guide](docs/ANDROID-TERMUX.md), [architecture](docs/ARCHITECTURE.md)
 - [x] Default-agent selection
 - [x] Project registry, Git passthrough, notes and read-only project scan
 - [x] Built-in skills and safe local Markdown imports
+- [x] Project instruction discovery and explicit skill injection
+- [x] Local agent run history
 - [ ] Full-screen TUI and shell completion
 - [ ] Remote plugin registry with signatures and trust controls
 - [ ] MCP server registry and permission-scoped integrations
-- [ ] Persistent agent sessions and streaming adapters
+- [ ] Provider-native session resume and streaming adapters
 - [ ] Workspace-scoped memory and diff review
 - [ ] Optional remote VPS mode over SSH
 
