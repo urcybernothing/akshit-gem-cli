@@ -53,10 +53,10 @@ def _request_json(url: str, data: dict[str, str] | None = None,
 
 
 def _read() -> dict[str, Any] | None:
-    if not AUTH_FILE.exists():
-        return None
     if AUTH_FILE.is_symlink():
         raise AgxError(f"Refusing to read a symlinked GitHub credential file: {AUTH_FILE}")
+    if not AUTH_FILE.exists():
+        return None
     try:
         data = json.loads(AUTH_FILE.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -193,7 +193,10 @@ def status() -> dict[str, Any]:
     record = _read()
     if not record:
         raise AgxError("GitHub is not connected. Run 'agx github login'.")
-    user = _request_json(API_USER_URL, token=get_access_token())
+    token = get_access_token()
+    # Re-read after get_access_token: it may have refreshed and rotated credentials.
+    record = _read() or record
+    user = _request_json(API_USER_URL, token=token)
     login = user.get("login")
     if not isinstance(login, str):
         raise AgxError("GitHub account could not be verified. Run 'agx github login' again.")
@@ -204,10 +207,10 @@ def status() -> dict[str, Any]:
 
 
 def logout() -> bool:
-    if not AUTH_FILE.exists():
-        return False
     if AUTH_FILE.is_symlink():
         raise AgxError(f"Refusing to delete a symlinked credential file: {AUTH_FILE}")
+    if not AUTH_FILE.exists():
+        return False
     try:
         AUTH_FILE.unlink()
     except OSError as exc:
