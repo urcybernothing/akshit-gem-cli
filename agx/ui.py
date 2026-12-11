@@ -3,6 +3,9 @@ from __future__ import annotations
 import os
 import sys
 
+BRAND = "ROOTXAKSHIT"
+TAGLINE = "ANDROID • TERMUX • AI DEVELOPER WORKSTATION"
+
 
 def color(code: str, value: str) -> str:
     if not sys.stdout.isatty() or os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb":
@@ -12,11 +15,14 @@ def color(code: str, value: str) -> str:
 
 def banner() -> None:
     print(color("96;1", r"""
-   ▄▀█ █▄ █ █ █ ▀█▀
-   █▀█ █ ▀█ █ █  █
-       A K S H I T   G E M
+  ██████╗  ██████╗  ██████╗ ████████╗██╗  ██╗
+  ██╔══██╗██╔═══██╗██╔═══██╗╚══██╔══╝╚██╗██╔╝
+  ██████╔╝██║   ██║██║   ██║   ██║    ╚███╔╝
+  ██╔══██╗██║   ██║██║   ██║   ██║    ██╔██╗
+  ██║  ██║╚██████╔╝╚██████╔╝   ██║   ██╔╝ ██╗
+  ╚═╝  ╚═╝ ╚═════╝  ╚═════╝    ╚═╝   ╚═╝  ╚═╝
 """))
-    print(color("90", "   ANDROID • TERMUX • MULTI-AGENT WORKSTATION\n"))
+    print(color("90;1", f"  {BRAND}  /  {TAGLINE}\n"))
 
 
 def ok(message: str) -> None:
