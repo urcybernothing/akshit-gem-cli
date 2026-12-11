@@ -97,7 +97,7 @@ def do_project(args: argparse.Namespace) -> int:
             print(f"  · {filename}")
         if result["truncated"]:
             info("File list capped at 120 entries; ignored folders include .git, node_modules and virtual environments.")
-        if (Path(result["path"]) / ".git").exists():
+        if (Path(result["path"]) / ".git").exists() and shutil.which("git"):
             proc = subprocess.run(["git", "status", "--short", "--branch"], cwd=result["path"],
                                   capture_output=True, text=True, check=False)
             print("\n  GIT STATUS")
