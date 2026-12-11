@@ -14,6 +14,7 @@ from . import __version__
 from .agents import discover, interactive, run_prompt
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
+from . import plugins
 from .projects import add as add_project, all_projects, remove as remove_project, use as use_project
 from .ui import BRAND, banner, color, fail, info, ok, warn
 
@@ -27,7 +28,8 @@ def do_setup(_args: argparse.Namespace) -> int:
     banner()
     ok(f"Config: {CONFIG}")
     ok(f"Local data: {HOME}")
-    info("No provider API keys are stored by ROOTXAKSHIT.")
+    info("Provider API keys are not stored by ROOTXAKSHIT. Configure them with your agent/provider.")
+    info("Try 'agx plugin search' to browse built-in skills packs.")
     return 0
 
 
@@ -70,6 +72,33 @@ def do_project(args: argparse.Namespace) -> int:
     elif args.action == "remove":
         remove_project(args.name)
         ok(f"Removed shortcut: {args.name}")
+    return 0
+
+
+def do_plugin(args: argparse.Namespace) -> int:
+    if args.action == "search":
+        banner()
+        print(color("95;1", "  BUILT-IN SKILLS CATALOG"))
+        for slug, name, description in plugins.catalog():
+            print(f"  {slug:<18} {name} — {description}")
+        print("\n  Install with: agx plugin install NAME")
+    elif args.action == "list":
+        items = plugins.installed()
+        if not items:
+            info("No skill packs installed. Browse with: agx plugin search")
+        for slug, name in items:
+            print(f"  ✔ {slug:<18} {name}")
+    elif args.action == "install":
+        path = plugins.install(args.name)
+        ok(f"Installed {args.name} → {path}")
+        info(f"Read the instructions with: agx plugin show {args.name}")
+    elif args.action == "show":
+        slug, content = plugins.show(args.name)
+        print(f"\n  SKILL PACK: {slug}\n")
+        print(content)
+    elif args.action == "remove":
+        plugins.remove(args.name)
+        ok(f"Removed skill pack: {args.name}")
     return 0
 
 
@@ -154,16 +183,17 @@ def do_menu(_args: argparse.Namespace) -> int:
     entries = [
         ("agx doctor", "System + agent diagnostics"),
         ("agx agents", "Detect configured AI agents"),
+        ("agx plugin search", "Browse and install skills packs"),
         ("agx project list", "List saved workspaces"),
         ("agx config show", "View local settings"),
         ("agx notes list", "View local notes"),
         ("agx --help", "Show all commands"),
     ]
     for command, description in entries:
-        print(f"  {color('96;1', command):<28} {description}")
+        print(f"  {color('96;1', command):<30} {description}")
     print(color("90", "  ─────────────────────────────────────────────"))
     print("  Quick start: agx project add myapp ~/projects/myapp")
-    print("  Docs: https://github.com/urcybernothing/akshit-gem-cli")
+    print("  Plugin guide: https://github.com/urcybernothing/akshit-gem-cli/blob/main/docs/PLUGINS.md")
     return 0
 
 
@@ -189,6 +219,20 @@ def build_parser() -> argparse.ArgumentParser:
     item = actions.add_parser("remove")
     item.add_argument("name")
     item.set_defaults(func=do_project)
+
+    plugin = sub.add_parser("plugin", help="Manage local instruction/skills packs")
+    plugin_actions = plugin.add_subparsers(dest="action", required=True)
+    plugin_actions.add_parser("search", help="Browse built-in skill packs").set_defaults(func=do_plugin)
+    plugin_actions.add_parser("list", help="List installed skill packs").set_defaults(func=do_plugin)
+    item = plugin_actions.add_parser("install", help="Install a built-in skill pack")
+    item.add_argument("name")
+    item.set_defaults(func=do_plugin)
+    item = plugin_actions.add_parser("show", help="Display a skill pack")
+    item.add_argument("name")
+    item.set_defaults(func=do_plugin)
+    item = plugin_actions.add_parser("remove", help="Remove an installed skill pack")
+    item.add_argument("name")
+    item.set_defaults(func=do_plugin)
 
     run = sub.add_parser("run")
     run.add_argument("--agent")
