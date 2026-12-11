@@ -7,7 +7,7 @@ ROOTXAKSHIT keeps a local registry of Model Context Protocol (MCP) stdio server 
 ~~~bash
 # Example: GitHub MCP server (requires Node.js / npx)
 export GITHUB_PERSONAL_ACCESS_TOKEN="your-token"
-agx mcp add github npx -y @modelcontextprotocol/server-github --env GITHUB_PERSONAL_ACCESS_TOKEN
+agx mcp add github --env GITHUB_PERSONAL_ACCESS_TOKEN npx -y @modelcontextprotocol/server-github
 agx mcp list
 agx mcp show github
 agx mcp doctor
