@@ -6,7 +6,7 @@ from typing import Any
 
 from .config import CONFIG, DEFAULT, load
 from .errors import AgentError
-from .ui import info, ok
+from .ui import info, ok, warn
 
 ALIASES = {"agy": "antigravity", "antigravity": "antigravity", "dsh": "deepseek", "deepseek": "deepseek"}
 
@@ -25,29 +25,47 @@ def _templates(section: str) -> dict[str, list[str]]:
     return values
 
 
+def _valid_template(template: Any) -> bool:
+    return (
+        isinstance(template, list)
+        and bool(template)
+        and all(isinstance(item, str) and item.strip() and "\\x00" not in item for item in template)
+    )
+
+
 def discover() -> list[tuple[str, str | None]]:
-    results = []
-    for name, template in _templates("agents").items():
-        if not isinstance(template, list) or not template or not all(isinstance(x, str) for x in template):
+    """Report configured agents, distinguishing bad config from missing programs."""
+    results: list[tuple[str, str | None]] = []
+    templates = _templates("agents")
+    if not templates:
+        info(f"No agents configured. Edit {CONFIG} to add command templates.")
+        return results
+
+    for name, template in templates.items():
+        if not _valid_template(template):
+            warn(f"{name:<14} INVALID CONFIG  → check agents.{name} in {CONFIG}")
             results.append((name, None))
             continue
-        results.append((name, shutil.which(template[0])))
-    for name, path in results:
-        print(f"  {'✔' if path else '·'} {name:<14} {path or 'not installed / invalid template'}")
+        executable = template[0]
+        resolved = shutil.which(executable)
+        if resolved:
+            ok(f"{name:<14} READY           → {resolved}")
+        else:
+            warn(f"{name:<14} NOT INSTALLED   → command '{executable}' not found on PATH")
+        results.append((name, resolved))
     return results
 
 
 def _command(name: str, section: str, prompt: str | None = None) -> list[str]:
     key = ALIASES.get(name.lower(), name.lower())
     template = _templates(section).get(key)
-    if not isinstance(template, list) or not template or not all(isinstance(x, str) for x in template):
+    if not _valid_template(template):
         raise AgentError(f"No valid '{key}' command template in {CONFIG} ({section}).")
-    if any("\x00" in item for item in template):
-        raise AgentError("Agent command contains a null byte.")
     executable = template[0]
     resolved = shutil.which(executable)
     if not resolved:
-        raise AgentError(f"'{executable}' is not installed or is not on PATH. Install it from its official source.")
+        hint = "Install the agent CLI from its official source, then reopen Termux."
+        raise AgentError(f"'{executable}' is not installed or not on PATH. {hint}")
     args: list[str] = [resolved]
     has_prompt = False
     for item in template[1:]:
