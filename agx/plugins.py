@@ -10,6 +10,7 @@ from .errors import AgxError
 
 PLUGIN_HOME = HOME / "plugins"
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
+MAX_SKILL_BYTES = 128 * 1024
 
 # Built-in plugins are instruction packs (SKILL.md), never executable code.
 CATALOG: dict[str, dict[str, str]] = {
@@ -45,6 +46,7 @@ CATALOG: dict[str, dict[str, str]] = {
     },
 }
 
+
 def _safe_slug(name: str) -> str:
     slug = name.strip().lower()
     if not _SLUG.fullmatch(slug):
@@ -65,25 +67,24 @@ def installed() -> list[tuple[str, str]]:
         if folder.is_dir() and manifest.is_file() and skill.is_file():
             try:
                 data: Any = json.loads(manifest.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("manifest must be an object")
                 result.append((folder.name, str(data.get("name", folder.name))))
-            except (OSError, json.JSONDecodeError, AttributeError):
+            except (OSError, json.JSONDecodeError, AttributeError, ValueError):
                 result.append((folder.name, folder.name + " (invalid manifest)"))
     return result
 
 
-def install(name: str) -> Path:
-    slug = _safe_slug(name)
-    item = CATALOG.get(slug)
-    if item is None:
-        raise AgxError(f"Unknown plugin '{slug}'. Run: agx plugin search")
+def _write_pack(slug: str, name: str, content: str, pack_type: str) -> Path:
     target = PLUGIN_HOME / slug
     if target.exists():
         raise AgxError(f"Plugin '{slug}' is already installed. Remove it first to reinstall.")
-    target.mkdir(parents=True, exist_ok=False)
-    manifest = {"name": item["name"], "slug": slug, "version": "1.0.0", "type": "instruction-pack"}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.mkdir(parents=False, exist_ok=False)
+    manifest = {"name": name, "slug": slug, "version": "1.0.0", "type": pack_type}
     try:
         (target / "plugin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        (target / "SKILL.md").write_text(item["content"].strip() + "\n", encoding="utf-8")
+        (target / "SKILL.md").write_text(content.strip() + "\n", encoding="utf-8")
     except OSError:
         import shutil
         shutil.rmtree(target, ignore_errors=True)
@@ -91,11 +92,42 @@ def install(name: str) -> Path:
     return target
 
 
+def install(name: str) -> Path:
+    slug = _safe_slug(name)
+    item = CATALOG.get(slug)
+    if item is None:
+        raise AgxError(f"Unknown built-in plugin '{slug}'. Run: agx plugin search")
+    return _write_pack(slug, item["name"], item["content"], "instruction-pack")
+
+
+def import_file(name: str, source: str) -> Path:
+    """Import a Markdown instruction file as inert text; never execute it."""
+    slug = _safe_slug(name)
+    path = Path(source).expanduser()
+    try:
+        resolved = path.resolve(strict=True)
+        if not resolved.is_file() or resolved.suffix.lower() not in {".md", ".markdown"}:
+            raise AgxError("Plugin import accepts a local .md or .markdown file only.")
+        if resolved.stat().st_size > MAX_SKILL_BYTES:
+            raise AgxError(f"Skill file exceeds the {MAX_SKILL_BYTES // 1024} KiB size limit.")
+        content = resolved.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise AgxError("Skill file must be valid UTF-8 Markdown.") from exc
+    except OSError as exc:
+        raise AgxError(f"Cannot read skill file {path}: {exc}") from exc
+    if not content.strip():
+        raise AgxError("Skill file is empty.")
+    return _write_pack(slug, slug.replace("-", " ").title(), content, "user-instruction-pack")
+
+
 def show(name: str) -> tuple[str, str]:
     slug = _safe_slug(name)
     target = PLUGIN_HOME / slug / "SKILL.md"
     if target.is_file():
-        return slug, target.read_text(encoding="utf-8")
+        try:
+            return slug, target.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise AgxError(f"Cannot read installed skill pack '{slug}': {exc}") from exc
     item = CATALOG.get(slug)
     if item is None:
         raise AgxError(f"Plugin '{slug}' not found. Run: agx plugin search")
