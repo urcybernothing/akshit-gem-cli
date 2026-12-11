@@ -15,7 +15,7 @@ from .agents import discover, interactive, run_prompt
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
 from .projects import add as add_project, all_projects, remove as remove_project, use as use_project
-from .ui import banner, fail, info, ok, warn
+from .ui import BRAND, banner, color, fail, info, ok, warn
 
 
 def _workspace(project: str | None) -> Path:
@@ -24,26 +24,33 @@ def _workspace(project: str | None) -> Path:
 
 def do_setup(_args: argparse.Namespace) -> int:
     ensure_home()
+    banner()
     ok(f"Config: {CONFIG}")
     ok(f"Local data: {HOME}")
-    info("No provider API keys are stored by AKSHIT GEM CLI.")
+    info("No provider API keys are stored by ROOTXAKSHIT.")
     return 0
 
 
 def do_doctor(_args: argparse.Namespace) -> int:
     ensure_home()
-    print(f"  AKSHIT GEM CLI v{__version__}")
+    banner()
+    print(f"  {BRAND} CLI v{__version__}")
     print(f"  Platform : {platform.platform()}")
     print(f"  Python   : {sys.version.split()[0]}")
     print(f"  Data dir : {HOME}")
+    print("\n  SYSTEM TOOLS")
     for executable in ("git", "python", "node", "npm", "go"):
-        print(f"  {'✔' if shutil.which(executable) else '·'} {executable}")
-    print("\n  Agent availability:")
+        found = shutil.which(executable)
+        print(f"  {'✔' if found else '·'} {executable:<10} {found or 'optional / not found'}")
+    print("\n  AI AGENT COMMANDS")
     discover()
+    print("\n  TIP: Missing agents are optional. Install one separately, then run 'agx doctor' again.")
+    print("  TIP: If an agent is installed under a custom path, add that directory to PATH.")
     return 0
 
 
 def do_agents(_args: argparse.Namespace) -> int:
+    banner()
     discover()
     return 0
 
@@ -142,23 +149,26 @@ def do_notes(args: argparse.Namespace) -> int:
 
 def do_menu(_args: argparse.Namespace) -> int:
     banner()
-    print("  COMMAND CENTER")
-    print("  ─────────────────────────────────────────")
-    print("  agx doctor                         System check")
-    print("  agx agents                         Detect AI agents")
-    print("  agx project add/list/use/remove    Workspaces")
-    print("  agx run --agent NAME TEXT          One-shot task")
-    print("  agx shell --agent NAME             Interactive agent")
-    print("  agx git status                     Git in workspace")
-    print("  agx notes add/list/clear            Local notes")
-    print("  agx config show/edit                Settings")
-    print("  ─────────────────────────────────────────")
-    print("  Example: agx run --agent opencode 'Review this code'")
+    print(color("95;1", "  COMMAND CENTER"))
+    print(color("90", "  ─────────────────────────────────────────────"))
+    entries = [
+        ("agx doctor", "System + agent diagnostics"),
+        ("agx agents", "Detect configured AI agents"),
+        ("agx project list", "List saved workspaces"),
+        ("agx config show", "View local settings"),
+        ("agx notes list", "View local notes"),
+        ("agx --help", "Show all commands"),
+    ]
+    for command, description in entries:
+        print(f"  {color('96;1', command):<28} {description}")
+    print(color("90", "  ─────────────────────────────────────────────"))
+    print("  Quick start: agx project add myapp ~/projects/myapp")
+    print("  Docs: https://github.com/urcybernothing/akshit-gem-cli")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="agx", description="AKSHIT GEM CLI — Android-first AI developer workstation")
+    parser = argparse.ArgumentParser(prog="agx", description="ROOTXAKSHIT — Android-first AI developer CLI")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("setup").set_defaults(func=do_setup)
     sub.add_parser("doctor").set_defaults(func=do_doctor)
