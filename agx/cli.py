@@ -11,11 +11,11 @@ from datetime import datetime
 from pathlib import Path
 
 from . import __version__
-from .agents import discover, interactive, run_prompt
+from .agents import configure as configure_agent, discover, interactive, run_prompt, set_default
 from .config import CONFIG, DEFAULT, HOME, NOTES, ensure_home, load, save
 from .errors import AgxError
 from . import plugins
-from .projects import add as add_project, all_projects, remove as remove_project, use as use_project
+from .projects import add as add_project, all_projects, remove as remove_project, scan as scan_project, use as use_project
 from .ui import BRAND, banner, color, fail, info, ok, warn
 
 
@@ -46,14 +46,28 @@ def do_doctor(_args: argparse.Namespace) -> int:
         print(f"  {'✔' if found else '·'} {executable:<10} {found or 'optional / not found'}")
     print("\n  AI AGENT COMMANDS")
     discover()
-    print("\n  TIP: Missing agents are optional. Install one separately, then run 'agx doctor' again.")
-    print("  TIP: If an agent is installed under a custom path, add that directory to PATH.")
+    print("\n  TIP: Missing agents are optional. Configure one with 'agx agent configure'.")
+    print("  TIP: Set your preferred default with 'agx agent default NAME'.")
     return 0
 
 
 def do_agents(_args: argparse.Namespace) -> int:
     banner()
     discover()
+    return 0
+
+
+def do_agent(args: argparse.Namespace) -> int:
+    if args.action == "list":
+        banner()
+        discover()
+    elif args.action == "configure":
+        configure_agent(args.name, args.executable, args.arguments)
+        ok(f"Saved command template for {args.name}.")
+        info(f"Check availability with: agx doctor")
+    elif args.action == "default":
+        set_default(args.name)
+        ok(f"Default agent set to {args.name}.")
     return 0
 
 
@@ -72,6 +86,22 @@ def do_project(args: argparse.Namespace) -> int:
     elif args.action == "remove":
         remove_project(args.name)
         ok(f"Removed shortcut: {args.name}")
+    elif args.action == "scan":
+        result = scan_project(args.name)
+        print(f"\n  PROJECT: {args.name}")
+        print(f"  Path       : {result['path']}")
+        print(f"  Directories: {result['directories']}")
+        print(f"  Files      : {result['files']}")
+        print("\n  FILE OVERVIEW")
+        for filename in result["shown"]:
+            print(f"  · {filename}")
+        if result["truncated"]:
+            info("File list capped at 120 entries; ignored folders include .git, node_modules and virtual environments.")
+        if (Path(result["path"]) / ".git").exists():
+            proc = subprocess.run(["git", "status", "--short", "--branch"], cwd=result["path"],
+                                  capture_output=True, text=True, check=False)
+            print("\n  GIT STATUS")
+            print(proc.stdout.rstrip() or "  (clean)")
     return 0
 
 
@@ -82,6 +112,7 @@ def do_plugin(args: argparse.Namespace) -> int:
         for slug, name, description in plugins.catalog():
             print(f"  {slug:<18} {name} — {description}")
         print("\n  Install with: agx plugin install NAME")
+        print("  Import your own Markdown: agx plugin import NAME FILE.md")
     elif args.action == "list":
         items = plugins.installed()
         if not items:
@@ -92,6 +123,10 @@ def do_plugin(args: argparse.Namespace) -> int:
         path = plugins.install(args.name)
         ok(f"Installed {args.name} → {path}")
         info(f"Read the instructions with: agx plugin show {args.name}")
+    elif args.action == "import":
+        path = plugins.import_file(args.name, args.file)
+        ok(f"Imported Markdown instructions → {path}")
+        info("This pack is inert text; ROOTXAKSHIT will not execute it.")
     elif args.action == "show":
         slug, content = plugins.show(args.name)
         print(f"\n  SKILL PACK: {slug}\n")
@@ -119,7 +154,8 @@ def do_run(args: argparse.Namespace) -> int:
 
 
 def do_shell(args: argparse.Namespace) -> int:
-    return interactive(args.agent, str(_workspace(args.project)))
+    agent = args.agent or load(CONFIG, DEFAULT).get("default_agent", "opencode")
+    return interactive(agent, str(_workspace(args.project)))
 
 
 def do_config(args: argparse.Namespace) -> int:
@@ -178,53 +214,46 @@ def do_notes(args: argparse.Namespace) -> int:
 
 def do_menu(_args: argparse.Namespace) -> int:
     banner()
-    print(color("95;1", "  COMMAND CENTER"))
-    print(color("90", "  ─────────────────────────────────────────────"))
+    print(color("95;1", "  ROOTXAKSHIT COMMAND CENTER"))
     entries = [
         ("agx doctor", "System + agent diagnostics"),
-        ("agx agents", "Detect configured AI agents"),
-        ("agx plugin search", "Browse and install skills packs"),
+        ("agx agent list", "View configured AI agents"),
+        ("agx plugin search", "Browse skills and plugins"),
         ("agx project list", "List saved workspaces"),
-        ("agx config show", "View local settings"),
         ("agx notes list", "View local notes"),
+        ("agx config show", "View local settings"),
         ("agx --help", "Show all commands"),
     ]
     for command, description in entries:
         print(f"  {color('96;1', command):<30} {description}")
-    print(color("90", "  ─────────────────────────────────────────────"))
-    print("  Quick start: agx project add myapp ~/projects/myapp")
-    print("  Plugin guide: https://github.com/urcybernothing/akshit-gem-cli/blob/main/docs/PLUGINS.md")
-    if sys.stdin.isatty():
-        choices = {
-            "1": ["doctor"],
-            "2": ["agents"],
-            "3": ["plugin", "search"],
-            "4": ["project", "list"],
-            "5": ["notes", "list"],
-            "6": ["config", "show"],
-            "7": ["--help"],
-        }
-        print("\n  QUICK MENU  (0 to exit)")
-        for key, label in (("1", "System diagnostics"), ("2", "AI agents"), ("3", "Browse skills/plugins"),
-                           ("4", "Projects"), ("5", "Local notes"), ("6", "Configuration"), ("7", "Help")):
-            print(f"  [{key}] {label}")
-        try:
-            choice = input("\n  Select: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return 130
-        if choice == "0":
-            return 0
-        if choice not in choices:
-            warn("Invalid menu choice.")
-            return 2
-        previous = sys.argv
-        try:
-            sys.argv = ["agx", *choices[choice]]
-            return main()
-        finally:
-            sys.argv = previous
-    return 0
+    print("\n  QUICK MENU  (0 to exit)")
+    if not sys.stdin.isatty():
+        print("  Run 'agx menu' in an interactive terminal to select an action.")
+        return 0
+    choices = {
+        "1": ["doctor"], "2": ["agent", "list"], "3": ["plugin", "search"],
+        "4": ["project", "list"], "5": ["notes", "list"], "6": ["config", "show"],
+        "7": ["--help"],
+    }
+    for key, label in (("1", "System diagnostics"), ("2", "AI agents"), ("3", "Browse skills/plugins"),
+                       ("4", "Projects"), ("5", "Local notes"), ("6", "Configuration"), ("7", "Help")):
+        print(f"  [{key}] {label}")
+    try:
+        choice = input("\n  Select: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return 130
+    if choice == "0":
+        return 0
+    if choice not in choices:
+        warn("Invalid menu choice.")
+        return 2
+    previous = sys.argv
+    try:
+        sys.argv = ["agx", *choices[choice]]
+        return main()
+    finally:
+        sys.argv = previous
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -234,6 +263,18 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor").set_defaults(func=do_doctor)
     sub.add_parser("agents").set_defaults(func=do_agents)
     sub.add_parser("menu").set_defaults(func=do_menu)
+
+    agent = sub.add_parser("agent", help="Configure and select AI coding agents")
+    agent_actions = agent.add_subparsers(dest="action", required=True)
+    agent_actions.add_parser("list", help="List configured agents").set_defaults(func=do_agent)
+    item = agent_actions.add_parser("configure", help="Set an agent command template")
+    item.add_argument("name")
+    item.add_argument("executable")
+    item.add_argument("arguments", nargs=argparse.REMAINDER)
+    item.set_defaults(func=do_agent)
+    item = agent_actions.add_parser("default", help="Choose the default agent")
+    item.add_argument("name")
+    item.set_defaults(func=do_agent)
 
     project = sub.add_parser("project")
     actions = project.add_subparsers(dest="action", required=True)
@@ -249,6 +290,9 @@ def build_parser() -> argparse.ArgumentParser:
     item = actions.add_parser("remove")
     item.add_argument("name")
     item.set_defaults(func=do_project)
+    item = actions.add_parser("scan", help="Read-only project file overview")
+    item.add_argument("name")
+    item.set_defaults(func=do_project)
 
     plugin = sub.add_parser("plugin", help="Manage local instruction/skills packs")
     plugin_actions = plugin.add_subparsers(dest="action", required=True)
@@ -256,6 +300,10 @@ def build_parser() -> argparse.ArgumentParser:
     plugin_actions.add_parser("list", help="List installed skill packs").set_defaults(func=do_plugin)
     item = plugin_actions.add_parser("install", help="Install a built-in skill pack")
     item.add_argument("name")
+    item.set_defaults(func=do_plugin)
+    item = plugin_actions.add_parser("import", help="Import a local Markdown instruction pack")
+    item.add_argument("name")
+    item.add_argument("file")
     item.set_defaults(func=do_plugin)
     item = plugin_actions.add_parser("show", help="Display a skill pack")
     item.add_argument("name")
@@ -271,7 +319,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.set_defaults(func=do_run)
 
     shell = sub.add_parser("shell")
-    shell.add_argument("--agent", default="opencode")
+    shell.add_argument("--agent")
     shell.add_argument("--project")
     shell.set_defaults(func=do_shell)
 
