@@ -29,7 +29,7 @@ def _valid_template(template: Any) -> bool:
     return (
         isinstance(template, list)
         and bool(template)
-        and all(isinstance(item, str) and item.strip() and "\\x00" not in item for item in template)
+        and all(isinstance(item, str) and item.strip() and "\x00" not in item for item in template)
     )
 
 
